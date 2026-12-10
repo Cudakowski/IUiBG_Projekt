@@ -1,5 +1,4 @@
 
-
 Proponuję zrobić dokumentacje w latex'sie na overleafie i jak tu potem wkleić do repozytorium.
 
 Jako punkt startowy wrzuciłem tu mój kod z drugich labów jako taki punkt odniesienia.
@@ -15,7 +14,9 @@ cmake --build . -j
 
 (stary sposob z SRC/build tez dziala)
 
-===== Wpisujcie tu rzeczy jeszcze do zrobienia. =====
+===== Status oddania =====
 
-- Demo/ i przyklady/ wyciete (nie pakujemy smieci z labow)
-- Archiwum: packaging/17.7z ; link do maila po wrzuceniu na Drive/GH Release
+- kod: ImageCore + Viewport + App (podstawa + rozszerzenia)
+- docs md -> PDF: ./packaging/make_pdf.sh -> DOC/Dokumentacja_projekt_17.pdf
+- archiwum: ./packaging/pack.sh -> packaging/17.7z (Ultra, DOC/SRC/BIN + samples)
+- mail: tylko link (README), nie zalacznik

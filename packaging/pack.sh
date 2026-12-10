@@ -20,19 +20,26 @@ fi
 # zrodla (bez build/, binarek i smieci z labow)
 mkdir -p "$STAGE/SRC"
 cp -a "${ROOT}/SRC/." "$STAGE/SRC/"
-rm -rf "$STAGE/SRC/build" "$STAGE/SRC/Build"
+rm -rf "$STAGE/SRC/build" "$STAGE/SRC/Build" \
+  "$STAGE/SRC/Demo" "$STAGE/SRC/przyklady"
 find "$STAGE/SRC" -type f \( -name '*.o' -o -name 'ProjektIUiBG' -o -name 'test_bmp' -o -name 'imgui.ini' \) -delete
 
-# sample do szybkiego sprawdzenia (bez smieci z test_bmp)
-if [[ -d "${ROOT}/assets/samples" ]]; then
-  mkdir -p "$STAGE/BIN/samples"
+# sample do szybkiego sprawdzenia (bez smieci z testow)
+copy_samples() {
+  local dest="$1"
+  mkdir -p "$dest"
   for f in "${ROOT}/assets/samples/"*; do
+    [[ -f "$f" ]] || continue
     base=$(basename "$f")
     case "$base" in
-      _tmp_*) continue ;;
+      _tmp_*|_smoke_*) continue ;;
     esac
-    [[ -f "$f" ]] && cp -f "$f" "$STAGE/BIN/samples/"
+    cp -f "$f" "$dest/"
   done
+}
+
+if [[ -d "${ROOT}/assets/samples" ]]; then
+  copy_samples "$STAGE/BIN/samples"
 fi
 
 # binarka Release
@@ -52,7 +59,14 @@ if [[ -z "$BIN" ]]; then
   echo "brak binarki ProjektIUiBG (zrob Release i wrzuc do BIN/)" >&2
   exit 1
 fi
-cp "$BIN" "$STAGE/BIN/"
+mkdir -p "${ROOT}/BIN"
+cp -f "$BIN" "$STAGE/BIN/ProjektIUiBG"
+if [[ "$(realpath "$BIN")" != "$(realpath "${ROOT}/BIN/ProjektIUiBG")" ]]; then
+  cp -f "$BIN" "${ROOT}/BIN/ProjektIUiBG"
+fi
+if [[ -d "${ROOT}/assets/samples" ]]; then
+  copy_samples "${ROOT}/BIN/samples"
+fi
 
 rm -f "$OUT"
 (

@@ -67,9 +67,15 @@ vcpkg_installed/
 Testing/
 .cache/
 assets/samples/_tmp_*
+assets/samples/_smoke_*
+BIN/
 
 # pakowanie
 packaging/_stage/
 packaging/_pdf_stage/
 build/capture_screens
 build/smoke_e2e
+
+# IDE / agent (nie do oddania)
+.claude/
+.cursor/

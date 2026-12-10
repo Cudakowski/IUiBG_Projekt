@@ -73,7 +73,6 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../assets/samples"
 )
 
-# test image bez calego gui
 add_executable(test_bmp
     src/image/test_bmp.cpp
     src/image/image.cpp
