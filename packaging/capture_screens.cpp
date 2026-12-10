@@ -66,7 +66,7 @@ int main(int argc, char** argv)
 
     if (!vp.setLeftImage(diffA) || !vp.setRightImage(diffB))
         return 1;
-    vp.setRelativeScale(true);
+    vp.fitRelativeScale();
     vp.setZoom(2.0);
     frame(window, vp, area);
     frame(window, vp, area);

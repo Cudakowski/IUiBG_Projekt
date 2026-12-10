@@ -8,7 +8,6 @@
 #define SAMPLES_DIR "../assets/samples"
 #endif
 
-// tymczasowe pliki testow - nie smiecic w assets/samples
 static std::string tmpPath(const char* name)
 {
     const char* base = std::getenv("TMPDIR");
@@ -132,7 +131,7 @@ static bool testDiffSamples(const std::string& dir)
         return false;
     }
 
-    // rozne wymiary, diff ma zwrocic pusto
+
     ImageBuffer small, big;
     if (!loadBmp(dir + "/para_diff_a.bmp", small) || !loadBmp(dir + "/para_diff_b.bmp", big)) {
         std::cerr << "diff samples: nie wczytalo pary roznej\n";
@@ -167,7 +166,7 @@ static bool testEdgeCases(const std::string& dir)
         return false;
     }
 
-    // z .. w sciezce tez ok
+
     const std::string viaDots = dir + "/../samples/para_same_a.bmp";
     ImageBuffer via;
     if (!loadBmp(viaDots, via) || via.width <= 0) {
@@ -184,7 +183,7 @@ static bool testEdgeCases(const std::string& dir)
     ImageBuffer shortBuf;
     shortBuf.width = 2;
     shortBuf.height = 2;
-    shortBuf.rgba = {1, 2, 3, 4}; // za malo na 2x2
+    shortBuf.rgba = {1, 2, 3, 4};
     if (saveBmp(tmpPath("short.bmp"), shortBuf)) {
         std::cerr << "save za krotkiego rgba nie powinien przejsc\n";
         return false;
@@ -194,7 +193,6 @@ static bool testEdgeCases(const std::string& dir)
     return true;
 }
 
-// obraz w x h, piksel (x,y) ma R=x, G=y, B=kanal
 static ImageBuffer makeGrid(int w, int h, unsigned char blue)
 {
     ImageBuffer img;
@@ -229,7 +227,7 @@ static bool testCropStitchMemory()
         std::cerr << "cropStitch: zly rozmiar " << s.width << "x" << s.height << "\n";
         return false;
     }
-    // lewa polowa z a, prawa z b, te same wspolrzedne
+
     if (!pixelIs(s, 0, 0, 2, 3, 0) || !pixelIs(s, 3, 1, 5, 4, 0)) {
         std::cerr << "cropStitch: zla lewa czesc\n";
         return false;
@@ -239,21 +237,21 @@ static bool testCropStitchMemory()
         return false;
     }
 
-    // wychodzi poza obraz -> przyciete
+
     ImageBuffer cut = cropStitch(a, b, 8, 6, 5, 5);
     if (cut.width != 4 || cut.height != 2) {
         std::cerr << "cropStitch: przyciecie nie dziala " << cut.width << "x" << cut.height << "\n";
         return false;
     }
 
-    // ujemne x,y tez przycinane
+
     ImageBuffer neg = cropStitch(a, b, -3, -1, 5, 3);
     if (neg.width != 4 || neg.height != 2 || !pixelIs(neg, 0, 0, 0, 0, 0)) {
         std::cerr << "cropStitch: ujemne wspolrzedne zle\n";
         return false;
     }
 
-    // rozne rozmiary -> bierze czesc wspolna
+
     ImageBuffer small = makeGrid(5, 5, 0);
     ImageBuffer mixed = cropStitch(small, b, 0, 0, 10, 10);
     if (mixed.width != 10 || mixed.height != 5) {
@@ -261,7 +259,7 @@ static bool testCropStitchMemory()
         return false;
     }
 
-    // calkiem poza / zerowy rozmiar -> pusto
+
     if (cropStitch(a, b, 50, 50, 5, 5).width != 0 || cropStitch(a, b, 0, 0, 0, 5).width != 0) {
         std::cerr << "cropStitch: powinno byc pusto\n";
         return false;
@@ -309,7 +307,7 @@ static bool testFormats(const std::string& dir)
         return false;
     }
 
-    // png bezstratny, ma wyjsc to samo
+
     const std::string png = tmpPath("format.png");
     ImageBuffer fromPng;
     if (!saveImage(png, src) || !loadImage(png, fromPng) || !samePixels(src, fromPng)) {
@@ -317,7 +315,7 @@ static bool testFormats(const std::string& dir)
         return false;
     }
 
-    // jpg stratny, sprawdzam tylko rozmiar
+
     const std::string jpg = tmpPath("format.jpg");
     ImageBuffer fromJpg;
     if (!saveImage(jpg, src) || !loadImage(jpg, fromJpg)
@@ -326,7 +324,7 @@ static bool testFormats(const std::string& dir)
         return false;
     }
 
-    // gotowe sample png/jpg z assets
+
     ImageBuffer pngSample, jpgSample;
     if (!loadImage(dir + "/para_same_a.png", pngSample) || pngSample.width != 320) {
         std::cerr << "formaty: nie wczytalo para_same_a.png\n";
@@ -345,7 +343,7 @@ static bool testFormats(const std::string& dir)
         return false;
     }
 
-    // nieznane rozszerzenie
+
     if (saveImage(tmpPath("format.xyz"), src)) {
         std::cerr << "formaty: .xyz nie powinno sie zapisac\n";
         return false;
@@ -387,4 +385,3 @@ int main()
     return ok ? 0 : 1;
 }
 
-// cd SRC/build && cmake --build . --target test_bmp -j && ./test_bmp

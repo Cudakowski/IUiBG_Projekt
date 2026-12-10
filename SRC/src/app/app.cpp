@@ -97,6 +97,7 @@ int runApp()
 
     std::string status = "Otworz lewy i prawy obraz z menu Plik.";
     float zoomSlider = 100.f;
+    float relativeSlider = 100.f;
     const std::string dialogPath = defaultDialogPath();
 
     while (window.isOpen()) {
@@ -112,6 +113,7 @@ int runApp()
         const bool hasRoi = viewport.getRoiInImagePixels().has_value();
         const auto& vs = viewport.getState();
         zoomSlider = static_cast<float>(vs.zoomL * 100.0);
+        relativeSlider = vs.relativeScale * 100.f;
 
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("Plik")) {
@@ -155,9 +157,9 @@ int runApp()
                 if (ImGui::MenuItem("Zoom plynny", nullptr, !discrete))
                     viewport.setZoomMode(ZoomMode::Continuous);
                 ImGui::Separator();
-                bool rel = vs.relativeScaleEnabled;
-                if (ImGui::MenuItem("Skala wzgledna", nullptr, rel))
-                    viewport.setRelativeScale(!rel);
+                if (ImGui::MenuItem("Dopasuj skale wzgledna", nullptr, false,
+                                    hasLeft && hasRight))
+                    viewport.fitRelativeScale();
                 if (ImGui::MenuItem("Reset widoku"))
                     viewport.resetView();
                 if (ImGui::MenuItem("Wyczysc ROI", nullptr, false, hasRoi))
@@ -180,7 +182,7 @@ int runApp()
                              ImGuiWindowFlags_NoSavedSettings |
                              ImGuiWindowFlags_NoBringToFrontOnFocus |
                              ImGuiWindowFlags_NoScrollbar)) {
-            ImGui::SetNextItemWidth(220.f);
+            ImGui::SetNextItemWidth(180.f);
             const float zMin = (vs.mode == ZoomMode::Discrete) ? 25.f : 10.f;
             const float zMax = (vs.mode == ZoomMode::Discrete) ? 800.f : 1600.f;
             if (ImGui::SliderFloat("Zoom %", &zoomSlider, zMin, zMax, "%.0f"))
@@ -192,6 +194,17 @@ int runApp()
             ImGui::SameLine();
             if (ImGui::Button("+"))
                 viewport.zoomIn();
+
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(180.f);
+            if (ImGui::SliderFloat("Skala wzgledna %", &relativeSlider, 10.f, 400.f,
+                                   "%.0f"))
+                viewport.setRelativeScale(relativeSlider / 100.f);
+
+            ImGui::SameLine();
+            if (ImGui::Button("Dopasuj") && hasLeft && hasRight)
+                viewport.fitRelativeScale();
+
             ImGui::SameLine();
             ImGui::Text("tryb: %s",
                         vs.mode == ZoomMode::Discrete ? "skokowy" : "plynny");

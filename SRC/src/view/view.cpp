@@ -22,7 +22,10 @@ bool Viewport::setLeftImage(const ImageBuffer& buffer)
 
     spriteL_->setOrigin({sizeL_.x / 2.f, sizeL_.y / 2.f});
 
-    recalculateRelativeScale();
+    if (sizeR_.x > 0)
+        fitRelativeScale();
+    else
+        applyRelativeZoom();
     clampOffset();
     return true;
 }
@@ -43,40 +46,39 @@ bool Viewport::setRightImage(const ImageBuffer& buffer)
     spriteR_.emplace(texR_);
     spriteR_->setOrigin({sizeR_.x / 2.f, sizeR_.y / 2.f});
 
-    recalculateRelativeScale();
+    if (sizeL_.x > 0)
+        fitRelativeScale();
+    else
+        applyRelativeZoom();
     clampOffset();
     return true;
 }
 
-void Viewport::recalculateRelativeScale()
+void Viewport::applyRelativeZoom()
 {
-    if (state_.relativeScaleEnabled && sizeL_.x > 0 && sizeL_.y > 0 && sizeR_.x > 0 && sizeR_.y > 0)
-    {
-
-        relativeFactorR_ = static_cast<float>(sizeL_.x) / static_cast<float>(sizeR_.x);
-    }
-    else
-    {
-        relativeFactorR_ = 1.0f;
-    }
-    state_.zoomR = state_.zoomL * relativeFactorR_;
+    state_.zoomR = state_.zoomL * static_cast<double>(state_.relativeScale);
 }
 
-void Viewport::setRelativeScale(bool enabled)
+void Viewport::setRelativeScale(float factor)
 {
-    state_.relativeScaleEnabled = enabled;
-    recalculateRelativeScale();
+    state_.relativeScale = std::clamp(factor, 0.1f, 16.0f);
+    applyRelativeZoom();
     clampOffset();
+}
+
+void Viewport::fitRelativeScale()
+{
+    if (sizeL_.x > 0 && sizeR_.x > 0)
+        setRelativeScale(static_cast<float>(sizeL_.x) / static_cast<float>(sizeR_.x));
+    else
+        setRelativeScale(1.0f);
 }
 
 void Viewport::setZoomMode(ZoomMode mode)
 {
     state_.mode = mode;
     if (mode == ZoomMode::Discrete)
-    {
-        // Przyciągnij zoom do progu
         setZoom(state_.zoomL);
-    }
 }
 
 void Viewport::setZoom(double newZoom)
@@ -101,7 +103,7 @@ void Viewport::setZoom(double newZoom)
         state_.zoomL = std::clamp(newZoom, 0.1, 16.0);
     }
 
-    state_.zoomR = state_.zoomL * relativeFactorR_;
+    applyRelativeZoom();
     clampOffset();
 }
 
@@ -153,7 +155,8 @@ void Viewport::resetView()
 void Viewport::setState(const ViewState& newState)
 {
     state_ = newState;
-    recalculateRelativeScale();
+    state_.relativeScale = std::clamp(state_.relativeScale, 0.1f, 16.0f);
+    applyRelativeZoom();
     clampOffset();
 }
 
@@ -179,7 +182,6 @@ void Viewport::handleEvent(const std::optional<sf::Event>& event, const sf::Floa
     lastArea_ = viewportArea;
     if (!event) return;
 
-    // kółko myszy - zoom
     if (const auto* wheel = event->getIf<sf::Event::MouseWheelScrolled>())
     {
         if (ImGui::GetIO().WantCaptureMouse) return;
@@ -191,7 +193,6 @@ void Viewport::handleEvent(const std::optional<sf::Event>& event, const sf::Floa
             else if (wheel->delta < 0) zoomOut();
         }
     }
-    // Left = Pan, Right = ROI
     else if (const auto* m = event->getIf<sf::Event::MouseButtonPressed>())
     {
         if (ImGui::GetIO().WantCaptureMouse) return;
@@ -271,10 +272,8 @@ sf::Vector2f Viewport::screenToImageCoords(sf::Vector2f screenPos, bool isRightP
     sf::Vector2f relativeToCenter = (screenPos - panelCenter - state_.offset) / static_cast<float>(zoom);
     sf::Vector2f imgCoords = relativeToCenter + sf::Vector2f{imgSize.x / 2.f, imgSize.y / 2.f};
 
-    if (isRightPanel && relativeFactorR_ > 0.f)
-    {
-        imgCoords *= relativeFactorR_;
-    }
+    if (isRightPanel && state_.relativeScale > 0.f)
+        imgCoords *= state_.relativeScale;
 
     return imgCoords;
 }
@@ -290,10 +289,8 @@ sf::Vector2f Viewport::imageToScreenCoords(sf::Vector2f imagePos, bool isRightPa
     };
 
     sf::Vector2f localPos = imagePos;
-    if (isRightPanel && relativeFactorR_ > 0.f)
-    {
-        localPos /= relativeFactorR_;
-    }
+    if (isRightPanel && state_.relativeScale > 0.f)
+        localPos /= state_.relativeScale;
 
     double zoom = isRightPanel ? state_.zoomR : state_.zoomL;
     sf::Vector2u imgSize = isRightPanel ? sizeR_ : sizeL_;
@@ -345,7 +342,6 @@ void Viewport::render(sf::RenderTarget& target, const sf::FloatRect& viewportAre
     float halfW = viewportArea.size.x / 2.f;
     float h = viewportArea.size.y;
 
-    // LEWY 
     sf::FloatRect leftArea({viewportArea.position.x, viewportArea.position.y}, {halfW, h});
     sf::View leftView(leftArea);
     leftView.setViewport(sf::FloatRect(
@@ -362,7 +358,6 @@ void Viewport::render(sf::RenderTarget& target, const sf::FloatRect& viewportAre
         target.draw(*spriteL_);
     }
 
-    // PRAWY
     sf::FloatRect rightArea({viewportArea.position.x + halfW, viewportArea.position.y}, {halfW, h});
     sf::View rightView(rightArea);
     rightView.setViewport(sf::FloatRect(
@@ -379,7 +374,6 @@ void Viewport::render(sf::RenderTarget& target, const sf::FloatRect& viewportAre
         target.draw(*spriteR_);
     }
 
-    //PIONOWA KRESKA PODZIAŁU I RAMKA ROI
     sf::View fullAreaView(viewportArea);
     fullAreaView.setViewport(sf::FloatRect(
         {viewportArea.position.x / targetSize.x, viewportArea.position.y / targetSize.y},
@@ -387,13 +381,11 @@ void Viewport::render(sf::RenderTarget& target, const sf::FloatRect& viewportAre
     ));
     target.setView(fullAreaView);
 
-    // linia
     sf::RectangleShape divider({2.f, h});
     divider.setPosition({viewportArea.position.x + halfW - 1.f, viewportArea.position.y});
     divider.setFillColor(sf::Color(200, 200, 200, 255));
     target.draw(divider);
 
-    // Rysowanie prostokąta ROI po obu stronach
     if (auto roiPixels = getRoiInImagePixels())
     {
         sf::Vector2f topLeftImg{static_cast<float>(roiPixels->position.x), static_cast<float>(roiPixels->position.y)};

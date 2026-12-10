@@ -37,7 +37,7 @@ int main(int argc, char** argv)
     vp.setZoom(1.5);
     vp.zoomIn();
     vp.zoomOut();
-    vp.setRelativeScale(true);
+    vp.fitRelativeScale();
 
     const sf::FloatRect area({0.f, 40.f}, {800.f, 420.f});
     window.clear(sf::Color(40, 40, 40));
