@@ -1,10 +1,4 @@
 
-Proponuję zrobić dokumentacje w latex'sie na overleafie i jak tu potem wkleić do repozytorium.
-
-Jako punkt startowy wrzuciłem tu mój kod z drugich labów jako taki punkt odniesienia.
-
-Dorobiłem CMakeLists.txt i inne foldery rozdzielające robote zarówno w src jak i include.
-
 Kompilowanie:
 mkdir -p build
 cd build
@@ -20,3 +14,9 @@ cmake --build . -j
 - docs md -> PDF: ./packaging/make_pdf.sh -> DOC/Dokumentacja_projekt_17.pdf
 - archiwum: ./packaging/pack.sh -> packaging/17.7z (Ultra, DOC/SRC/BIN + samples)
 - mail: tylko link (README), nie zalacznik
+
+
+
+- Mailem powinien zostać dostarczony jedynie LINK do archiwum. Proszę nie przesyłać projektów jako załączniki do listu!
+
+https://github.com/Cudakowski/IUiBG_Projekt/raw/main/packaging/17.7z

@@ -21,6 +21,8 @@ Test obrazu bez GUI:
 ./build/test_bmp
 ```
 
+<!-- 
+
 ## Dokumentacja i oddanie
 
 Zrodla docs: `docs/*.md`.
@@ -32,9 +34,6 @@ cp build/ProjektIUiBG BIN/
 ./packaging/pack.sh       # -> packaging/17.7z
 ```
 
-Archiwum oddaniowe (Ultra, DOC/SRC/BIN):
 
-- lokalnie: [`packaging/17.7z`](packaging/17.7z)
-- link (mail): https://github.com/Cudakowski/IUiBG_Projekt/raw/main/packaging/17.7z
 
-Mailem idzie tylko link, nie zalacznik.
+ -->

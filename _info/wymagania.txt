@@ -5,7 +5,7 @@
 5. W trakcie semestru autorzy mogą liczyć na pomoc prowadzącego wykład lub projekt w rozwiązywaniu napotkanych problemów.
 6. Projekt musi zostać oddany w postaci działającego programu wraz z dającymi się skompilować źródłami oraz kompletnej dokumentacji projektu koniecznie w postaci pliku PDF.
 7. Zarówno program, jego kody źródłowe, jak i elektroniczna wersja dokumentacji powinny zostać dostarczone do prowadzącego w postaci skompresowanego pliku o nazwie "numer_projektu.7z" (z kompresją ustawioną na "Ultra") w którym będą znajdowały się katalogi "DOC", "SRC" oraz "BIN". Mailem powinien zostać dostarczony jedynie LINK do archiwum. Proszę nie przesyłać projektów jako załączniki do listu!
-8. Dokumentacja projektu powinna być w miarę możliwości zgodna z wzorcemj.
+8. Dokumentacja projektu powinna być w miarę możliwości zgodna z wzorcem.
 9. Projekt będzie oceniany zgodnie z poniższymi kryteriami:
 
 Terminowe oddanie projektu (max. 40pkt)
