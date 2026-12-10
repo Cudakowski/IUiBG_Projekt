@@ -11,6 +11,7 @@
 #include <SFML/Window.hpp>
 
 #include <cstdio>
+#include <filesystem>
 #include <string>
 
 namespace {
@@ -21,6 +22,22 @@ const char* kFilterSave = "BMP{.bmp}";
 #ifndef SAMPLES_DIR
 #define SAMPLES_DIR "."
 #endif
+
+// dialog startuje w samples obok binarki (oddanie) albo w SAMPLES_DIR (dev)
+std::string defaultDialogPath()
+{
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+    if (!ec) {
+        const fs::path nextToBin = exe.parent_path() / "samples";
+        if (fs::is_directory(nextToBin))
+            return nextToBin.string();
+    }
+    if (fs::is_directory(SAMPLES_DIR))
+        return SAMPLES_DIR;
+    return ".";
+}
 
 float menuBarH()
 {
@@ -81,6 +98,7 @@ int runApp()
 
     std::string status = "Otworz lewy i prawy obraz z menu Plik.";
     float zoomSlider = 100.f;
+    const std::string dialogPath = defaultDialogPath();
 
     while (window.isOpen()) {
         while (const auto event = window.pollEvent()) {
@@ -100,20 +118,20 @@ int runApp()
             if (ImGui::BeginMenu("Plik")) {
                 if (ImGui::MenuItem("Otworz lewy...")) {
                     IGFD::FileDialogConfig cfg;
-                    cfg.path = SAMPLES_DIR;
+                    cfg.path = dialogPath;
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "OpenLeft", "Otworz lewy obraz", kFilterOpen, cfg);
                 }
                 if (ImGui::MenuItem("Otworz prawy...")) {
                     IGFD::FileDialogConfig cfg;
-                    cfg.path = SAMPLES_DIR;
+                    cfg.path = dialogPath;
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "OpenRight", "Otworz prawy obraz", kFilterOpen, cfg);
                 }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Zapisz roznice...", nullptr, false, hasLeft && hasRight)) {
                     IGFD::FileDialogConfig cfg;
-                    cfg.path = SAMPLES_DIR;
+                    cfg.path = dialogPath;
                     cfg.fileName = "roznica.bmp";
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "SaveDiff", "Zapisz obraz roznicowy", kFilterSave, cfg);
@@ -121,7 +139,7 @@ int runApp()
                 if (ImGui::MenuItem("Zapisz wycinek (ROI)...", nullptr, false,
                                     hasLeft && hasRight && hasRoi)) {
                     IGFD::FileDialogConfig cfg;
-                    cfg.path = SAMPLES_DIR;
+                    cfg.path = dialogPath;
                     cfg.fileName = "wycinek.bmp";
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "SaveRoi", "Zapisz sklejony wycinek", kFilterSave, cfg);
