@@ -10,6 +10,7 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
 
+#include <cstdio>
 #include <string>
 
 namespace {
@@ -21,15 +22,44 @@ const char* kFilterSave = "BMP{.bmp}";
 #define SAMPLES_DIR "."
 #endif
 
+float menuBarH()
+{
+    return ImGui::GetFrameHeight();
+}
+
+float statusBarH()
+{
+    return ImGui::GetFrameHeight();
+}
+
+float toolBarH()
+{
+    return ImGui::GetFrameHeight() * 1.6f;
+}
+
 sf::FloatRect contentArea(const sf::RenderWindow& window)
 {
-    const float barH = ImGui::GetFrameHeight();
-    const float statusH = ImGui::GetFrameHeight();
+    const float top = menuBarH() + toolBarH();
+    const float bottom = statusBarH();
     const auto size = window.getSize();
     return sf::FloatRect(
-        {0.f, barH},
+        {0.f, top},
         {static_cast<float>(size.x),
-         static_cast<float>(size.y) - barH - statusH});
+         static_cast<float>(size.y) - top - bottom});
+}
+
+std::string sizeHint(const ImageBuffer& left, const ImageBuffer& right,
+                     bool hasLeft, bool hasRight)
+{
+    if (!hasLeft || !hasRight)
+        return {};
+    if (left.width == right.width && left.height == right.height)
+        return {};
+    char buf[128];
+    std::snprintf(buf, sizeof(buf),
+                  "Rozne rozmiary: lewy %dx%d, prawy %dx%d (skala wzgledna).",
+                  left.width, left.height, right.width, right.height);
+    return buf;
 }
 
 }
@@ -50,6 +80,7 @@ int runApp()
     bool hasRight = false;
 
     std::string status = "Otworz lewy i prawy obraz z menu Plik.";
+    float zoomSlider = 100.f;
 
     while (window.isOpen()) {
         while (const auto event = window.pollEvent()) {
@@ -60,6 +91,10 @@ int runApp()
         }
 
         ImGui::SFML::Update(window, deltaClock.restart());
+
+        const bool hasRoi = viewport.getRoiInImagePixels().has_value();
+        const auto& vs = viewport.getState();
+        zoomSlider = static_cast<float>(vs.zoomL * 100.0);
 
         if (ImGui::BeginMainMenuBar()) {
             if (ImGui::BeginMenu("Plik")) {
@@ -83,13 +118,69 @@ int runApp()
                     ImGuiFileDialog::Instance()->OpenDialog(
                         "SaveDiff", "Zapisz obraz roznicowy", kFilterSave, cfg);
                 }
+                if (ImGui::MenuItem("Zapisz wycinek (ROI)...", nullptr, false,
+                                    hasLeft && hasRight && hasRoi)) {
+                    IGFD::FileDialogConfig cfg;
+                    cfg.path = SAMPLES_DIR;
+                    cfg.fileName = "wycinek.bmp";
+                    ImGuiFileDialog::Instance()->OpenDialog(
+                        "SaveRoi", "Zapisz sklejony wycinek", kFilterSave, cfg);
+                }
                 ImGui::Separator();
                 if (ImGui::MenuItem("Wyjscie"))
                     window.close();
                 ImGui::EndMenu();
             }
+            if (ImGui::BeginMenu("Widok")) {
+                const bool discrete = (vs.mode == ZoomMode::Discrete);
+                if (ImGui::MenuItem("Zoom skokowy", nullptr, discrete))
+                    viewport.setZoomMode(ZoomMode::Discrete);
+                if (ImGui::MenuItem("Zoom plynny", nullptr, !discrete))
+                    viewport.setZoomMode(ZoomMode::Continuous);
+                ImGui::Separator();
+                bool rel = vs.relativeScaleEnabled;
+                if (ImGui::MenuItem("Skala wzgledna", nullptr, rel))
+                    viewport.setRelativeScale(!rel);
+                if (ImGui::MenuItem("Reset widoku"))
+                    viewport.resetView();
+                if (ImGui::MenuItem("Wyczysc ROI", nullptr, false, hasRoi))
+                    viewport.clearRoi();
+                ImGui::EndMenu();
+            }
             ImGui::EndMainMenuBar();
         }
+
+        const auto size = window.getSize();
+        const float barH = menuBarH();
+        const float toolsH = toolBarH();
+
+        ImGui::SetNextWindowPos(ImVec2(0.f, barH));
+        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), toolsH));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.f, 4.f));
+        if (ImGui::Begin("##toolbar", nullptr,
+                         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                             ImGuiWindowFlags_NoSavedSettings |
+                             ImGuiWindowFlags_NoBringToFrontOnFocus |
+                             ImGuiWindowFlags_NoScrollbar)) {
+            ImGui::SetNextItemWidth(220.f);
+            const float zMin = (vs.mode == ZoomMode::Discrete) ? 25.f : 10.f;
+            const float zMax = (vs.mode == ZoomMode::Discrete) ? 800.f : 1600.f;
+            if (ImGui::SliderFloat("Zoom %", &zoomSlider, zMin, zMax, "%.0f"))
+                viewport.setZoom(static_cast<double>(zoomSlider) / 100.0);
+
+            ImGui::SameLine();
+            if (ImGui::Button("-"))
+                viewport.zoomOut();
+            ImGui::SameLine();
+            if (ImGui::Button("+"))
+                viewport.zoomIn();
+            ImGui::SameLine();
+            ImGui::Text("tryb: %s",
+                        vs.mode == ZoomMode::Discrete ? "skokowy" : "plynny");
+        }
+        ImGui::End();
+        ImGui::PopStyleVar(2);
 
         if (ImGuiFileDialog::Instance()->Display("OpenLeft")) {
             if (ImGuiFileDialog::Instance()->IsOk()) {
@@ -136,9 +227,31 @@ int runApp()
             ImGuiFileDialog::Instance()->Close();
         }
 
+        if (ImGuiFileDialog::Instance()->Display("SaveRoi")) {
+            if (ImGuiFileDialog::Instance()->IsOk()) {
+                const std::string path = ImGuiFileDialog::Instance()->GetFilePathName();
+                const auto roi = viewport.getRoiInImagePixels();
+                if (!roi) {
+                    status = "Brak zaznaczenia ROI.";
+                } else {
+                    ImageBuffer out = cropStitch(
+                        leftImg, rightImg,
+                        roi->position.x, roi->position.y,
+                        roi->size.x, roi->size.y);
+                    if (out.rgba.empty()) {
+                        status = "Wycinek pusty (ROI poza obrazem albo zly rozmiar).";
+                    } else if (saveBmp(path, out)) {
+                        status = "Zapisano wycinek: " + path;
+                    } else {
+                        status = "Zapis wycinka sie nie udal: " + path;
+                    }
+                }
+            }
+            ImGuiFileDialog::Instance()->Close();
+        }
+
         const auto area = contentArea(window);
-        const auto size = window.getSize();
-        const float statusH = ImGui::GetFrameHeight();
+        const float statusH = statusBarH();
 
         window.clear(sf::Color(40, 40, 40));
         viewport.render(window, area);
@@ -151,7 +264,12 @@ int runApp()
                          ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoSavedSettings |
                              ImGuiWindowFlags_NoBringToFrontOnFocus)) {
-            ImGui::TextUnformatted(status.c_str());
+            const auto hint = sizeHint(leftImg, rightImg, hasLeft, hasRight);
+            if (hint.empty()) {
+                ImGui::TextUnformatted(status.c_str());
+            } else {
+                ImGui::Text("%s  |  %s", status.c_str(), hint.c_str());
+            }
         }
         ImGui::End();
         ImGui::PopStyleVar(2);
