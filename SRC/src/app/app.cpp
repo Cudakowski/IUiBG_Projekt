@@ -23,7 +23,6 @@ const char* kFilterSave = "BMP{.bmp}";
 #define SAMPLES_DIR "."
 #endif
 
-// dialog startuje w samples obok binarki (oddanie) albo w SAMPLES_DIR (dev)
 std::string defaultDialogPath()
 {
     namespace fs = std::filesystem;
