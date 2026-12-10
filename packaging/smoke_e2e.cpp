@@ -51,8 +51,8 @@ int main(int argc, char** argv)
     if (!saveBmp(diffPath, d))
         return fail("save diff");
 
-    ImageBuffer stitch = cropStitch(left, right, 16, 16, 32, 32);
-    if (stitch.width != 64 || stitch.height != 32 || stitch.rgba.empty())
+    ImageBuffer stitch = cropStitch(left, right, 80, 60, 100, 80);
+    if (stitch.width != 200 || stitch.height != 80 || stitch.rgba.empty())
         return fail("cropStitch zly rozmiar");
     if (!saveBmp((outDir / "_smoke_stitch.bmp").string(), stitch))
         return fail("save stitch");

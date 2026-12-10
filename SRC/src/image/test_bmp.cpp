@@ -284,9 +284,9 @@ static bool testCropStitchSamples(const std::string& dir)
         return false;
     }
 
-    ImageBuffer s = cropStitch(left, right, 16, 16, 32, 32);
+    ImageBuffer s = cropStitch(left, right, 80, 60, 100, 80);
     const std::string outPath = tmpPath("stitch.bmp");
-    if (s.width != 64 || s.height != 32 || !saveImage(outPath, s)) {
+    if (s.width != 200 || s.height != 80 || !saveImage(outPath, s)) {
         std::cerr << "cropStitch samples: zly wynik albo zapis\n";
         return false;
     }
@@ -328,19 +328,19 @@ static bool testFormats(const std::string& dir)
 
     // gotowe sample png/jpg z assets
     ImageBuffer pngSample, jpgSample;
-    if (!loadImage(dir + "/para_same_a.png", pngSample) || pngSample.width != 64) {
+    if (!loadImage(dir + "/para_same_a.png", pngSample) || pngSample.width != 320) {
         std::cerr << "formaty: nie wczytalo para_same_a.png\n";
         return false;
     }
-    if (!loadImage(dir + "/para_same_b.jpg", jpgSample) || jpgSample.width != 64) {
+    if (!loadImage(dir + "/para_same_b.jpg", jpgSample) || jpgSample.width != 320) {
         std::cerr << "formaty: nie wczytalo para_same_b.jpg\n";
         return false;
     }
-    if (!loadImage(dir + "/para_diff_a.png", pngSample) || pngSample.width != 80) {
+    if (!loadImage(dir + "/para_diff_a.png", pngSample) || pngSample.width != 320) {
         std::cerr << "formaty: nie wczytalo para_diff_a.png\n";
         return false;
     }
-    if (!loadImage(dir + "/para_diff_b.jpg", jpgSample) || jpgSample.width != 120) {
+    if (!loadImage(dir + "/para_diff_b.jpg", jpgSample) || jpgSample.width != 400) {
         std::cerr << "formaty: nie wczytalo para_diff_b.jpg\n";
         return false;
     }

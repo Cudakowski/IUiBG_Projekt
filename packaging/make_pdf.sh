@@ -76,12 +76,13 @@ pre {
   page-break-inside: avoid;
 }
 figure {
-  margin: 0.7em 0 1em;
+  margin: 0.6em 0 0.8em;
   text-align: center;
   page-break-inside: avoid;
 }
 figure img {
-  max-width: 100%;
+  max-width: 85%;
+  max-height: 7.5cm;
   height: auto;
   border: 1px solid #bbb;
 }
@@ -89,8 +90,9 @@ figcaption {
   font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
   font-size: 9.5pt;
   font-style: italic;
-  margin-top: 0.3em;
+  margin-top: 0.25em;
   text-align: center;
+  page-break-before: avoid;
 }
 </style></head><body>'
 } > "$HTML"
