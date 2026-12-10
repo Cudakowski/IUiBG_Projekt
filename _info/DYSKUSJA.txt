@@ -7,11 +7,13 @@ Jako punkt startowy wrzuciłem tu mój kod z drugich labów jako taki punkt odni
 Dorobiłem CMakeLists.txt i inne foldery rozdzielające robote zarówno w src jak i include.
 
 Kompilowanie:
-cd SRC
-mkdir build
+mkdir -p build
 cd build
 cmake ..
 cmake --build . -j
+./ProjektIUiBG
+
+(stary sposob z SRC/build tez dziala)
 
 ===== Wpisujcie tu rzeczy jeszcze do zrobienia. =====
 
