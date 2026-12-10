@@ -17,15 +17,23 @@ else
   exit 1
 fi
 
-# zrodla (bez build/ i binarek)
-rsync -a \
-  --exclude 'build/' \
-  --exclude 'Build/' \
-  --exclude 'build-*/' \
-  --exclude '*.o' \
-  --exclude 'ProjektIUiBG' \
-  --exclude 'test_bmp' \
-  "${ROOT}/SRC/" "$STAGE/SRC/"
+# zrodla (bez build/, binarek i smieci z labow)
+mkdir -p "$STAGE/SRC"
+cp -a "${ROOT}/SRC/." "$STAGE/SRC/"
+rm -rf "$STAGE/SRC/build" "$STAGE/SRC/Build"
+find "$STAGE/SRC" -type f \( -name '*.o' -o -name 'ProjektIUiBG' -o -name 'test_bmp' -o -name 'imgui.ini' \) -delete
+
+# sample do szybkiego sprawdzenia (bez smieci z test_bmp)
+if [[ -d "${ROOT}/assets/samples" ]]; then
+  mkdir -p "$STAGE/BIN/samples"
+  for f in "${ROOT}/assets/samples/"*; do
+    base=$(basename "$f")
+    case "$base" in
+      _tmp_*) continue ;;
+    esac
+    [[ -f "$f" ]] && cp -f "$f" "$STAGE/BIN/samples/"
+  done
+fi
 
 # binarka Release
 BIN=""

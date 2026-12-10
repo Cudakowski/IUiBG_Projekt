@@ -1,11 +1,21 @@
 #include "image.h"
 
+#include <cstdlib>
 #include <iostream>
 #include <string>
 
 #ifndef SAMPLES_DIR
 #define SAMPLES_DIR "../assets/samples"
 #endif
+
+// tymczasowe pliki testow - nie smiecic w assets/samples
+static std::string tmpPath(const char* name)
+{
+    const char* base = std::getenv("TMPDIR");
+    if (!base || !*base)
+        base = "/tmp";
+    return std::string(base) + "/iubg_test_" + name;
+}
 
 static bool samePixels(const ImageBuffer& a, const ImageBuffer& b)
 {
@@ -35,7 +45,7 @@ static bool roundTrip(const std::string& path)
         return false;
     }
 
-    const std::string outPath = std::string(SAMPLES_DIR) + "/_tmp_roundtrip.bmp";
+    const std::string outPath = tmpPath("roundtrip.bmp");
     if (!saveBmp(outPath, img)) {
         std::cerr << "save fail: " << outPath << "\n";
         return false;
@@ -110,7 +120,7 @@ static bool testDiffSamples(const std::string& dir)
         return false;
     }
 
-    const std::string outPath = dir + "/_tmp_diff.bmp";
+    const std::string outPath = tmpPath("diff.bmp");
     if (!saveBmp(outPath, d)) {
         std::cerr << "diff samples: nie zapisalo wyniku\n";
         return false;
@@ -166,7 +176,7 @@ static bool testEdgeCases(const std::string& dir)
     }
 
     ImageBuffer empty;
-    if (saveBmp(dir + "/_tmp_empty.bmp", empty)) {
+    if (saveBmp(tmpPath("empty.bmp"), empty)) {
         std::cerr << "save pustego buffera nie powinien przejsc\n";
         return false;
     }
@@ -175,7 +185,7 @@ static bool testEdgeCases(const std::string& dir)
     shortBuf.width = 2;
     shortBuf.height = 2;
     shortBuf.rgba = {1, 2, 3, 4}; // za malo na 2x2
-    if (saveBmp(dir + "/_tmp_short.bmp", shortBuf)) {
+    if (saveBmp(tmpPath("short.bmp"), shortBuf)) {
         std::cerr << "save za krotkiego rgba nie powinien przejsc\n";
         return false;
     }
@@ -275,7 +285,7 @@ static bool testCropStitchSamples(const std::string& dir)
     }
 
     ImageBuffer s = cropStitch(left, right, 16, 16, 32, 32);
-    const std::string outPath = dir + "/_tmp_stitch.bmp";
+    const std::string outPath = tmpPath("stitch.bmp");
     if (s.width != 64 || s.height != 32 || !saveImage(outPath, s)) {
         std::cerr << "cropStitch samples: zly wynik albo zapis\n";
         return false;
@@ -300,7 +310,7 @@ static bool testFormats(const std::string& dir)
     }
 
     // png bezstratny, ma wyjsc to samo
-    const std::string png = dir + "/_tmp_format.png";
+    const std::string png = tmpPath("format.png");
     ImageBuffer fromPng;
     if (!saveImage(png, src) || !loadImage(png, fromPng) || !samePixels(src, fromPng)) {
         std::cerr << "formaty: png round-trip fail\n";
@@ -308,7 +318,7 @@ static bool testFormats(const std::string& dir)
     }
 
     // jpg stratny, sprawdzam tylko rozmiar
-    const std::string jpg = dir + "/_tmp_format.jpg";
+    const std::string jpg = tmpPath("format.jpg");
     ImageBuffer fromJpg;
     if (!saveImage(jpg, src) || !loadImage(jpg, fromJpg)
         || fromJpg.width != src.width || fromJpg.height != src.height) {
@@ -336,7 +346,7 @@ static bool testFormats(const std::string& dir)
     }
 
     // nieznane rozszerzenie
-    if (saveImage(dir + "/_tmp_format.xyz", src)) {
+    if (saveImage(tmpPath("format.xyz"), src)) {
         std::cerr << "formaty: .xyz nie powinno sie zapisac\n";
         return false;
     }

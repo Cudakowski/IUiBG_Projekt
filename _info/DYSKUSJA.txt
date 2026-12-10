@@ -17,6 +17,5 @@ cmake --build . -j
 
 ===== Wpisujcie tu rzeczy jeszcze do zrobienia. =====
 
-- Usunąć pliki które są jak na razie tu tymczasowo:
-    - Demo/
-    - przyklady/
+- Demo/ i przyklady/ wyciete (nie pakujemy smieci z labow)
+- Archiwum: packaging/17.7z ; link do maila po wrzuceniu na Drive/GH Release

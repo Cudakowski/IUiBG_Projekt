@@ -67,3 +67,9 @@ vcpkg_installed/
 Testing/
 .cache/
 assets/samples/_tmp_*
+
+# pakowanie
+packaging/_stage/
+packaging/_pdf_stage/
+build/capture_screens
+build/smoke_e2e
