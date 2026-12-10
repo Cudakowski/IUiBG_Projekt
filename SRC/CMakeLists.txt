@@ -35,7 +35,10 @@ target_include_directories(imgui_sfml PUBLIC
 
 
 
-target_compile_definitions(imgui_sfml PUBLIC SFML_STATIC)
+target_compile_definitions(imgui_sfml PUBLIC
+    SFML_STATIC
+    IMGUI_USER_CONFIG="imconfig-SFML.h"
+)
 
 
 target_link_libraries(imgui_sfml PUBLIC
@@ -76,7 +79,7 @@ target_include_directories(test_bmp PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include/image
 )
 target_compile_definitions(test_bmp PRIVATE
-    SAMPLES_DIR="${CMAKE_SOURCE_DIR}/../assets/samples"
+    SAMPLES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../assets/samples"
     SFML_STATIC
 )
 target_link_libraries(test_bmp PRIVATE
