@@ -50,7 +50,6 @@ bool saveImage(const std::string& path, const ImageBuffer& img)
         sf::Vector2u(static_cast<unsigned>(img.width), static_cast<unsigned>(img.height)),
         img.rgba.data());
 
-    // sfml sam wybiera format po rozszerzeniu, na nieznanym zwraca false
     return out.saveToFile(path);
 }
 
@@ -68,7 +67,6 @@ ImageBuffer diff(const ImageBuffer& a, const ImageBuffer& b)
 {
     ImageBuffer out;
 
-    // jak rozmiary sie nie zgadzaja to nic nie licze
     if (!validBuffer(a) || !validBuffer(b))
         return out;
     if (a.width != b.width || a.height != b.height)
@@ -103,7 +101,6 @@ ImageBuffer cropStitch(const ImageBuffer& a, const ImageBuffer& b,
     if (w <= 0 || h <= 0)
         return out;
 
-    // przyciecie do obszaru ktory jest w obu obrazach
     const int x0 = std::max(x, 0);
     const int y0 = std::max(y, 0);
     const int x1 = std::min({x + w, a.width, b.width});
