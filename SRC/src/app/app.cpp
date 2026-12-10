@@ -271,6 +271,7 @@ int runApp()
         const float statusH = statusBarH();
 
         window.clear(sf::Color(40, 40, 40));
+        window.resetGLStates();
         viewport.render(window, area);
 
         ImGui::SetNextWindowPos(ImVec2(0.f, static_cast<float>(size.y) - statusH));

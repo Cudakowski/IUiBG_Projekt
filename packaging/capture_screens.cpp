@@ -18,6 +18,7 @@ static bool saveWindow(sf::RenderWindow& window, const fs::path& path)
 static void frame(sf::RenderWindow& window, Viewport& vp, const sf::FloatRect& area)
 {
     window.clear(sf::Color(40, 40, 40));
+    window.resetGLStates();
     vp.render(window, area);
     window.display();
 }
@@ -71,6 +72,18 @@ int main(int argc, char** argv)
     frame(window, vp, area);
     if (!saveWindow(window, outDir / "03_rozne_rozmiary.jpg"))
         return 1;
+
+    ImageBuffer d = diff(sameA, sameB);
+    if (d.rgba.empty() || !saveImage((outDir / "04_diff.jpg").string(), d)) {
+        std::cerr << "diff screen fail\n";
+        return 1;
+    }
+
+    ImageBuffer st = cropStitch(sameA, sameB, 80, 60, 100, 80);
+    if (st.rgba.empty() || !saveImage((outDir / "05_stitch.jpg").string(), st)) {
+        std::cerr << "stitch screen fail\n";
+        return 1;
+    }
 
     window.close();
     std::cout << "ok " << outDir << "\n";

@@ -9,5 +9,7 @@ Plik --> loadImage --> setLeft/RightImage --> ekran
      --> getRoi + cropStitch --> saveBmp
 ```
 
-Pętla: eventy → menu/toolbar/dialogi → `viewport.render` → status → display.
+Pętla: eventy → menu/toolbar/dialogi → `clear` + `resetGLStates` →
+`viewport.render` → status → `ImGui::SFML::Render` → display.
+Bez `resetGLStates` ImGui psuje stan GL i tekstury wychodzą jak jeden piksel.
 Obszar roboczy liczą `menuBarH`/`toolBarH`/`statusBarH`/`contentArea`.
