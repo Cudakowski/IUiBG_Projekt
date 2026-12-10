@@ -1,19 +1,12 @@
 #pragma once
 
+#include "image.h"
+
 #include <SFML/Graphics.hpp>
 #include <SFML/Window.hpp>
+#include <cstdint>
 #include <optional>
 #include <vector>
-#include <cstdint>
-
-//#include "../image/image.h" //  TODO: zmienić
-struct ImageBuffer;
-
-// struct ImageBuffer {
-//     int width = 0;
-//     int height = 0;
-//     std::vector<unsigned char> rgba;
-// };
 
 enum class ZoomMode {
     Discrete,   // 50%, 100%, 200%, 400%

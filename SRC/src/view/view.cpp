@@ -1,14 +1,9 @@
 #include "view.h"
+
 #include "imgui.h"
+
 #include <algorithm>
 #include <cmath>
-
-
-struct ImageBuffer {
-    int width = 0;
-    int height = 0;
-    std::vector<unsigned char> rgba;
-};
 
 Viewport::Viewport() = default;
 
