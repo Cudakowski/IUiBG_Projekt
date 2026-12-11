@@ -51,7 +51,7 @@
 \begin{itemize}
     \item \textbf{Emilia Wojtowicz} -- ImageCore (\texttt{SRC/.../image}): wczytanie/zapis, obraz różnicowy, crop+stitch.
     \item \textbf{Wojciech Osowski} -- Viewport (\texttt{SRC/.../view}): split, zoom/pan, skala względna, ROI.
-    \item \textbf{Krzysztof Wiewióra} -- App (\texttt{SRC/.../app}): okno, menu, dialogi, CMake, PDF, \texttt{17.7z}.
+    \item \textbf{Krzysztof Wiewióra} -- App (\texttt{SRC/.../app}): okno, menu, dialogi, CMake, dokumentacja PDF, \texttt{17.7z}.
 \end{itemize}
 
 % ==============================================================================
@@ -64,7 +64,7 @@ Program pokazuje dwa zdjęcia obok siebie, w tej samej skali, z pionową kreską
 \section{Założenia wstępne przyjęte w realizacji projektu}
 % ==============================================================================
 
-Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego OpenGL/DirectX, CMake, Linux. Obraz w pamięci to szerokość, wysokość i RGBA. Podstawowo oba BMP mają ten sam rozmiar; przy różnym diff nie liczymy. Alfa w różnicy $= 255$. Błąd wczytania nie zamyka programu i nie kasuje starego obrazu. Oddanie: \texttt{17.7z} (Ultra) z \texttt{DOC/SRC/BIN}, mailem tylko link.
+Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego OpenGL/DirectX, CMake. Obraz w pamięci to szerokość, wysokość i RGBA. Podstawowo oba BMP mają ten sam rozmiar; przy różnym diff nie liczymy. Alfa w różnicy $= 255$. Błąd wczytania nie zamyka programu i nie kasuje starego obrazu.
 
 % ==============================================================================
 \section{Analiza projektu}
@@ -124,7 +124,7 @@ Przy różnych rozmiarach najpierw ustawia się skalę względną (suwak albo Do
 \end{itemize}
 
 \subsection*{f) Decyzja o wyborze narzędzi programistycznych}
-C++17, SFML 3 (Graphics/Window/System), Dear ImGui + imgui-SFML, ImGuiFileDialog, \texttt{sf::Image} do I/O (BMP/PNG/JPG), CMake. % TU POPRAWIC (brakuje uzasadnienia)
+C++17, SFML 3 (Graphics/Window/System) + Dear ImGui przez imgui-SFML -- Taki wybór, ponieważ rozpoczęliśmy prace nad projektem przed wprowadzeniem innych bibliotek na zajęciach. ImGuiFileDialog do otwierania/zapisu plików (lepiej niż ręczne ścieżki w konsoli). \texttt{sf::Image} bierze na siebie BMP/PNG/JPG, więc nie pisaliśmy własnych dekoderów. CMake, bo jesteśmy z nim obeznani.
 
 % ==============================================================================
 \section{Podział pracy i analiza czasowa}
@@ -143,7 +143,7 @@ C++17, SFML 3 (Graphics/Window/System), Dear ImGui + imgui-SFML, ImGuiFileDialog
     \item load+split+menu,
     \item diff+sync zoom/pan,
     \item rozszerzenia (PNG/JPG, ROI, dowolny zoom),
-    \item docs+BIN+archiwum.
+    \item docs + \texttt{.exe} w \texttt{BIN/} + archiwum.
 \end{enumerate}
 
 % ==============================================================================
@@ -220,24 +220,34 @@ Bez \texttt{resetGLStates} ImGui psuje stan GL i tekstury wychodzą jak jeden pi
 
 % ==============================================================================
 \section{Testowanie}
-% TU POPRAWIC (możliwe że jest mało testów)
-% TU POPRAWIC (są wymienione rzeczy które nie trafią do finalnego skompresowanego katalogu. Albo należy o nich nie wspominać albo wyjaśnić czym są)
 % ==============================================================================
 
-\subsection*{Moduł obrazu (\texttt{test\_bmp})} 
-Sample w \texttt{assets/samples/}: \texttt{para\_same\_*} (320x240, dwa zdjęcia), \texttt{para\_diff\_*} (320x240 i 400x300), plus png/jpg. Testy: round-trip BMP, diff w pamięci i na sample, \texttt{cropStitch} (przycinanie, różne rozmiary), formaty, złe ścieżki. Exit $0 = \text{OK}$.
+Do sprawdzeń używaliśmy par zdjęć z \texttt{assets/samples/} które są umieszczone w repozytorium: \texttt{para\_same\_*} (320x240, dwa zdjęcia tego samego rozmiaru), \texttt{para\_diff\_*} (320x240 i 400x300), plus wersje PNG/JPG.
+
+
+\subsection*{Moduł obrazu}
+\begin{itemize}
+    \item round-trip BMP: load $\rightarrow$ save $\rightarrow$ load, piksele bez zmian,
+    \item \texttt{diff} na sztucznych buforach i na \texttt{para\_same\_*} (wynik niepusty, alfa 255),
+    \item \texttt{diff} na \texttt{para\_diff\_*} (różne rozmiary) $\rightarrow$ pusty wynik,
+    \item \texttt{cropStitch}: przycinanie do części wspólnej, wynik o szerokości $2 \cdot cw$,
+    \item PNG/JPG: wczytanie daje ten sam rozmiar co odpowiadający BMP,
+    \item nieistniejąca / uszkodzona ścieżka $\rightarrow$ \texttt{false}, bez wywalenia programu.
+\end{itemize}
 
 \textbf{Niezmienniki:} po load \texttt{rgba.size() == w * h * 4}; diff ma $A = 255$; niepusty stitch ma \texttt{width == 2 * cw}.
 
-\subsection*{Viewport}
-Ręcznie / \texttt{smoke\_e2e}: sync zoom i pan, tryb płynny, suwak skali na \texttt{para\_diff\_*} (różne rozmiary + Dopasuj), ROI po zoomie, reset czyści zaznaczenie.
+\subsection*{Viewport i App}
+Ręcznie w oknie: sync zoom i pan, tryb skokowy i płynny, suwak skali względnej na \texttt{para\_diff\_*} (+ Dopasuj), ROI po zoomie, reset czyści zaznaczenie, status przy różnych rozmiarach, zapis różnicy i wycinka przez menu.
 
-\subsection*{Scenariusz wspólny}
+\subsection*{Scenariusze}
 \begin{enumerate}
-    \item Start, otwórz \texttt{para\_same\_*.bmp} $\rightarrow$ split + kreska.
-    \item Zoom/pan synchronicznie, zapisz różnicę.
-    \item Zoom płynny; wczytaj \texttt{para\_diff\_*} -- status o rozmiarach, diff ma się nie udać.
-    \item ROI $\rightarrow$ zapisz wycinek; zły plik $\rightarrow$ komunikat, program nie pada.
+    \item Start, otwórz \texttt{para\_same\_*.bmp} $\rightarrow$ split + kreska, zoom 100\%.
+    \item Zoom/pan synchronicznie (LMB + kółko), przełącz tryb płynny, zapisz różnicę do BMP.
+    \item Wczytaj \texttt{para\_diff\_*} -- status o rozmiarach; Diff ma się nie udać; Dopasuj skalę względną, potem zoom idzie razem.
+    \item RMB $\rightarrow$ ROI $\rightarrow$ Zapisz wycinek; otwórz wycinek osobno i sprawdź, że to lewy|prawy.
+    \item Plik PNG/JPG zamiast BMP -- podgląd OK.
+    \item Zła ścieżka / uszkodzony plik $\rightarrow$ komunikat w statusie, stary obraz zostaje, program nie pada.
 \end{enumerate}
 
 % ==============================================================================
@@ -245,14 +255,13 @@ Ręcznie / \texttt{smoke\_e2e}: sync zoom i pan, tryb płynny, suwak skali na \t
 % ==============================================================================
 
 \subsection*{Uruchomienie z niezależnymi danymi}
-% UZUPEŁNIĆ (działa)
-\textbf{Build:} \texttt{cmake -DCMAKE\_BUILD\_TYPE=Release \&\& cmake --build -j}.
+Wypakować \texttt{17.7z}, odpalić \texttt{BIN/ProjektIUiBG.exe}. W menu Plik otworzyć własne dwa obrazy (BMP, albo PNG/JPG). Zoom, pan i zapis różnicy / wycinka działają też na plikach spoza \texttt{BIN/samples/} -- sprawdzaliśmy na zwykłych zdjęciach z dysku. Przy różnych rozmiarach najpierw Dopasuj (albo suwak skali), potem zoom; diff tylko gdy wymiary się zgadzają.
 
 \subsection*{Raport dotyczący wykonania}
 
-Udało się: podstawa end-to-end + rozszerzenia (czyli wszystko). 
+Wyszła podstawa end-to-end i rozszerzenia (PNG/JPG, ROI, dowolny zoom, skala względna). Czyli wszystko z wymagań.
 
 \subsection*{Co można poprawić lub zmienić}
-% UZUPEŁNIĆ (wymyśl coś)
+Brakuje podświetlenia różnic na żywo zamiast tylko zapisu do pliku. Można by dodać drag-and-drop plików na panele i skróty klawiszowe pod zoom.
 
 \end{document}
