@@ -1,8 +1,6 @@
 #include "imgui-SFML.h"
 #include <imgui.h>
 
-#include "imconfig-SFML.h"
-
 #include <SFML/Config.hpp>
 #include <SFML/Graphics/Color.hpp>
 #include <SFML/Graphics/RenderTarget.hpp>
@@ -16,6 +14,7 @@
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Touch.hpp>
 #include <SFML/Window/Window.hpp>
+#include "imconfig-SFML.h"
 
 #include <cassert>
 #include <cmath>
