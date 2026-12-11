@@ -34,6 +34,7 @@
 *.lib
 
 # Executables
+*.exe
 *.out
 *.app
 
@@ -67,6 +68,7 @@ Testing/
 .cache/
 assets/samples/_tmp_*
 assets/samples/_smoke_*
+BIN/
 
 # pakowanie
 packaging/_stage/
