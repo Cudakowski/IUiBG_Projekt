@@ -16,7 +16,6 @@ cmake --build . --config Release
 ./Release/ProjektIUiBG.exe
 ```
 
-Stary sposob (`cd SRC && mkdir -p build && cmake ..`) tez dziala.
 Sample sa w `assets/samples/`.
 
 Test obrazu bez GUI:
