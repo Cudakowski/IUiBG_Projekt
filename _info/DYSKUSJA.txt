@@ -1,19 +1,15 @@
 
 Kompilowanie:
+cd SRC
 mkdir -p build
 cd build
 cmake ..
 cmake --build . -j
 ./ProjektIUiBG
 
-(stary sposob z SRC/build tez dziala)
 
-===== Status oddania =====
 
-- kod: ImageCore + Viewport + App (podstawa + rozszerzenia)
-- docs md -> PDF: ./packaging/make_pdf.sh -> DOC/Dokumentacja_projekt_17.pdf
-- archiwum: ./packaging/pack.sh -> packaging/17.7z (Ultra, DOC/SRC/BIN + samples)
-- mail: tylko link (README), nie zalacznik
+7z a -t7z -mx=9 "$OUT" DOC SRC BIN
 
 
 

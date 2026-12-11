@@ -1,4 +1,4 @@
-# Projekt 17 - Porownywanie obrazow
+# Interfejsy Projekt 17 - Porownywanie obrazów
 
 C++ / SFML 3 / ImGui. Dwa obrazy obok siebie, sync zoom/pan, obraz
 roznicowy, wycinek ROI, BMP/PNG/JPG.
@@ -13,27 +13,10 @@ cmake --build . -j
 ```
 
 Stary sposob (`cd SRC && mkdir -p build && cmake ..`) tez dziala.
-Sample sa w `assets/samples/` (po oddaniu tez w `BIN/samples/`).
+Sample sa w `assets/samples/`.
 
 Test obrazu bez GUI:
 
 ```
 ./build/test_bmp
 ```
-
-<!-- 
-
-## Dokumentacja i oddanie
-
-Zrodla docs: `docs/*.md`.
-
-```
-./packaging/make_pdf.sh   # -> DOC/Dokumentacja_projekt_17.pdf
-cmake --build build -j --config Release
-cp build/ProjektIUiBG BIN/
-./packaging/pack.sh       # -> packaging/17.7z
-```
-
-
-
- -->
