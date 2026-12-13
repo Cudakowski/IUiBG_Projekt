@@ -14,6 +14,14 @@ static std::string tmpPath(const char* name)
     return (std::filesystem::temp_directory_path() / (std::string("iubg_test_") + name)).string();
 }
 
+// static std::string tmpPath(const char* name)
+// {
+//     const char* base = std::getenv("TMPDIR");
+//     if (!base || !*base)
+//         base = "/tmp";
+//     return std::string(base) + "/iubg_test_" + name;
+// }
+
 static bool samePixels(const ImageBuffer& a, const ImageBuffer& b)
 {
     if (a.width != b.width || a.height != b.height)

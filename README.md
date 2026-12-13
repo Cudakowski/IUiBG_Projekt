@@ -23,3 +23,21 @@ Test obrazu bez GUI:
 ```
 ./Release/test_bmp.exe
 ```
+
+
+## Budowanie dla linux
+
+```
+mkdir -p build && cd build
+cmake -DCMAKE_BUILD_TYPE=Release ..
+cmake --build . -j
+./ProjektIUiBG
+```
+
+Stary sposob (`cd SRC && mkdir -p build && cmake ..`) tez dziala.
+
+Test obrazu bez GUI:
+
+```
+./build/test_bmp
+```
