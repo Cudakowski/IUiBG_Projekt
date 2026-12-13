@@ -15,4 +15,4 @@ cmake --build . -j
 
 - Mailem powinien zostać dostarczony jedynie LINK do archiwum. Proszę nie przesyłać projektów jako załączniki do listu!
 
-https://github.com/Cudakowski/IUiBG_Projekt/raw/main/packaging/17.7z
+https://github.com/Cudakowski/IUiBG_Projekt/blob/main/17.7z
