@@ -5,12 +5,12 @@ Viewport + dwa buffery + status + wartosci suwakow zoomu i skali wzglednej.
 
 ```
 Plik --> loadImage --> setLeft/RightImage --> ekran
-     --> diff --> saveBmp
+     --> diff(..., relativeScale) wg relativeBase --> saveBmp
      --> getRoi + cropStitch --> saveBmp
 ```
 
 Pętla: eventy → menu/toolbar/dialogi → `clear` + `resetGLStates` →
 `viewport.render` → status → `ImGui::SFML::Render` → display.
-Na pasku dwa suwaki: Zoom % i Skala wzgledna % (plus Dopasuj).
+Na pasku: Zoom %, Skala wzgledna % (+ Dopasuj), baza L/P.
 Bez `resetGLStates` ImGui psuje stan GL i tekstury wychodzą jak jeden piksel.
 Obszar roboczy liczą `menuBarH`/`toolBarH`/`statusBarH`/`contentArea`.

@@ -18,6 +18,7 @@ go do BMP. W rozszerzeniu: dowolny zoom, różne rozmiary, wycinek ROI i PNG/JPG
 
 Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego OpenGL/
 DirectX, CMake, Linux. Obraz w pamięci to szerokość, wysokość i RGBA.
-Podstawowo oba BMP mają ten sam rozmiar; przy różnym `diff` nie liczymy.
+Przy tym samym rozmiarze `diff` idzie 1:1; przy różnym bierze `relativeScale`
+z widoku (wynik w rozmiarze bazy L albo P).
 Alfa w różnicy = 255. Błąd wczytania nie zamyka programu i nie kasuje starego
 obrazu. Oddanie: `17.7z` (Ultra) z DOC/SRC/BIN, mailem tylko link.

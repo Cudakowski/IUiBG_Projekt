@@ -54,9 +54,25 @@ bool Viewport::setRightImage(const ImageBuffer& buffer)
     return true;
 }
 
+double Viewport::primaryZoom() const
+{
+    return state_.relativeBase == RelativeBase::Right ? state_.zoomR : state_.zoomL;
+}
+
+void Viewport::setPrimaryZoom(double zoom)
+{
+    if (state_.relativeBase == RelativeBase::Right)
+        state_.zoomR = zoom;
+    else
+        state_.zoomL = zoom;
+}
+
 void Viewport::applyRelativeZoom()
 {
-    state_.zoomR = state_.zoomL * static_cast<double>(state_.relativeScale);
+    if (state_.relativeBase == RelativeBase::Right)
+        state_.zoomL = state_.zoomR * static_cast<double>(state_.relativeScale);
+    else
+        state_.zoomR = state_.zoomL * static_cast<double>(state_.relativeScale);
 }
 
 void Viewport::setRelativeScale(float factor)
@@ -68,17 +84,33 @@ void Viewport::setRelativeScale(float factor)
 
 void Viewport::fitRelativeScale()
 {
-    if (sizeL_.x > 0 && sizeR_.x > 0)
-        setRelativeScale(static_cast<float>(sizeL_.x) / static_cast<float>(sizeR_.x));
-    else
+    if (sizeL_.x > 0 && sizeR_.x > 0) {
+        if (state_.relativeBase == RelativeBase::Right)
+            setRelativeScale(static_cast<float>(sizeR_.x) / static_cast<float>(sizeL_.x));
+        else
+            setRelativeScale(static_cast<float>(sizeL_.x) / static_cast<float>(sizeR_.x));
+    } else {
         setRelativeScale(1.0f);
+    }
+}
+
+void Viewport::setRelativeBase(RelativeBase base)
+{
+    if (base == state_.relativeBase)
+        return;
+
+    if (state_.relativeScale > 0.f)
+        state_.relativeScale = std::clamp(1.f / state_.relativeScale, 0.1f, 16.0f);
+    state_.relativeBase = base;
+    applyRelativeZoom();
+    clampOffset();
 }
 
 void Viewport::setZoomMode(ZoomMode mode)
 {
     state_.mode = mode;
     if (mode == ZoomMode::Discrete)
-        setZoom(state_.zoomL);
+        setZoom(primaryZoom());
 }
 
 void Viewport::setZoom(double newZoom)
@@ -96,11 +128,11 @@ void Viewport::setZoom(double newZoom)
                 closest = lvl;
             }
         }
-        state_.zoomL = closest;
+        setPrimaryZoom(closest);
     }
     else
     {
-        state_.zoomL = std::clamp(newZoom, 0.1, 16.0);
+        setPrimaryZoom(std::clamp(newZoom, 0.1, 16.0));
     }
 
     applyRelativeZoom();
@@ -109,11 +141,12 @@ void Viewport::setZoom(double newZoom)
 
 void Viewport::zoomIn()
 {
+    const double z = primaryZoom();
     if (state_.mode == ZoomMode::Discrete)
     {
         for (double lvl : discreteLevels_)
         {
-            if (lvl > state_.zoomL + 1e-5)
+            if (lvl > z + 1e-5)
             {
                 setZoom(lvl);
                 return;
@@ -122,17 +155,18 @@ void Viewport::zoomIn()
     }
     else
     {
-        setZoom(state_.zoomL * 1.15);
+        setZoom(z * 1.15);
     }
 }
 
 void Viewport::zoomOut()
 {
+    const double z = primaryZoom();
     if (state_.mode == ZoomMode::Discrete)
     {
         for (auto it = discreteLevels_.rbegin(); it != discreteLevels_.rend(); ++it)
         {
-            if (*it < state_.zoomL - 1e-5)
+            if (*it < z - 1e-5)
             {
                 setZoom(*it);
                 return;
@@ -141,7 +175,7 @@ void Viewport::zoomOut()
     }
     else
     {
-        setZoom(state_.zoomL / 1.15);
+        setZoom(z / 1.15);
     }
 }
 
@@ -156,6 +190,8 @@ void Viewport::setState(const ViewState& newState)
 {
     state_ = newState;
     state_.relativeScale = std::clamp(state_.relativeScale, 0.1f, 16.0f);
+    if (state_.relativeBase != RelativeBase::Left && state_.relativeBase != RelativeBase::Right)
+        state_.relativeBase = RelativeBase::Left;
     applyRelativeZoom();
     clampOffset();
 }
@@ -272,8 +308,13 @@ sf::Vector2f Viewport::screenToImageCoords(sf::Vector2f screenPos, bool isRightP
     sf::Vector2f relativeToCenter = (screenPos - panelCenter - state_.offset) / static_cast<float>(zoom);
     sf::Vector2f imgCoords = relativeToCenter + sf::Vector2f{imgSize.x / 2.f, imgSize.y / 2.f};
 
-    if (isRightPanel && state_.relativeScale > 0.f)
-        imgCoords *= state_.relativeScale;
+    const bool baseIsRight = (state_.relativeBase == RelativeBase::Right);
+    if (isRightPanel != baseIsRight && state_.relativeScale > 0.f) {
+        const sf::Vector2u baseSize = baseIsRight ? sizeR_ : sizeL_;
+        const sf::Vector2f cNon{imgSize.x * 0.5f, imgSize.y * 0.5f};
+        const sf::Vector2f cBase{baseSize.x * 0.5f, baseSize.y * 0.5f};
+        imgCoords = (imgCoords - cNon) * state_.relativeScale + cBase;
+    }
 
     return imgCoords;
 }
@@ -289,8 +330,14 @@ sf::Vector2f Viewport::imageToScreenCoords(sf::Vector2f imagePos, bool isRightPa
     };
 
     sf::Vector2f localPos = imagePos;
-    if (isRightPanel && state_.relativeScale > 0.f)
-        localPos /= state_.relativeScale;
+    const bool baseIsRight = (state_.relativeBase == RelativeBase::Right);
+    if (isRightPanel != baseIsRight && state_.relativeScale > 0.f) {
+        const sf::Vector2u baseSize = baseIsRight ? sizeR_ : sizeL_;
+        const sf::Vector2u panelSize = isRightPanel ? sizeR_ : sizeL_;
+        const sf::Vector2f cBase{baseSize.x * 0.5f, baseSize.y * 0.5f};
+        const sf::Vector2f cNon{panelSize.x * 0.5f, panelSize.y * 0.5f};
+        localPos = (imagePos - cBase) / state_.relativeScale + cNon;
+    }
 
     double zoom = isRightPanel ? state_.zoomR : state_.zoomL;
     sf::Vector2u imgSize = isRightPanel ? sizeR_ : sizeL_;
@@ -301,7 +348,9 @@ sf::Vector2f Viewport::imageToScreenCoords(sf::Vector2f imagePos, bool isRightPa
 
 std::optional<sf::IntRect> Viewport::getRoiInImagePixels() const
 {
-    if (!hasRoi_ || sizeL_.x == 0 || sizeL_.y == 0)
+    const sf::Vector2u baseSize =
+        (state_.relativeBase == RelativeBase::Right) ? sizeR_ : sizeL_;
+    if (!hasRoi_ || baseSize.x == 0 || baseSize.y == 0)
         return std::nullopt;
 
     sf::Vector2f p1 = screenToImageCoords(roiStartScreen_, roiStartedOnRightPanel_);
@@ -312,11 +361,12 @@ std::optional<sf::IntRect> Viewport::getRoiInImagePixels() const
     int x2 = static_cast<int>(std::ceil(std::max(p1.x, p2.x)));
     int y2 = static_cast<int>(std::ceil(std::max(p1.y, p2.y)));
 
-
-    x1 = std::clamp(x1, 0, static_cast<int>(sizeL_.x));
-    y1 = std::clamp(y1, 0, static_cast<int>(sizeL_.y));
-    x2 = std::clamp(x2, 0, static_cast<int>(sizeL_.x));
-    y2 = std::clamp(y2, 0, static_cast<int>(sizeL_.y));
+    const int bw = static_cast<int>(baseSize.x);
+    const int bh = static_cast<int>(baseSize.y);
+    x1 = std::clamp(x1, 0, bw);
+    y1 = std::clamp(y1, 0, bh);
+    x2 = std::clamp(x2, 0, bw);
+    y2 = std::clamp(y2, 0, bh);
 
     if (x2 <= x1 || y2 <= y1)
         return std::nullopt;

@@ -15,7 +15,7 @@ bool saveImage(const std::string& path, const ImageBuffer& img);
 bool loadBmp(const std::string& path, ImageBuffer& out);
 bool saveBmp(const std::string& path, const ImageBuffer& img);
 
-ImageBuffer diff(const ImageBuffer& a, const ImageBuffer& b);
+ImageBuffer diff(const ImageBuffer& a, const ImageBuffer& b, float relativeScale = 1.0f);
 
 ImageBuffer cropStitch(const ImageBuffer& a, const ImageBuffer& b,
-                       int x, int y, int w, int h);
+                       int x, int y, int w, int h, float relativeScale = 1.0f);

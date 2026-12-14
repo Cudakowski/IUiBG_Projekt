@@ -5,11 +5,12 @@ na dole status, w środku dwa panele z pionową kreską.
 
 Plik: Otwórz lewy/prawy, Zapisz różnicę, Zapisz wycinek (ROI), Wyjście.
 Widok: zoom skokowy/płynny, dopasuj skale względną, reset, wyczyść ROI.
-Pasek: suwak Zoom %, +/- , suwak Skala względna %, przycisk Dopasuj.
+Pasek: suwak Zoom %, +/- , suwak Skala względna %, Dopasuj, baza L/P.
 Mysz: LMB = pan, kółko = zoom, RMB = zaznaczenie ROI.
 
-Przy różnych rozmiarach najpierw ustawia się skalę względną (suwak albo
-Dopasuj = stosunek szerokości), a potem zoom idzie synchronicznie.
+Przy różnych rozmiarach wybiera się baze (L albo P), ustawia skale
+wzgledna (suwak albo Dopasuj = stosunek szerokosci wzgledem bazy),
+a potem zoom idzie synchronicznie.
 
 ![Rysunek 1. Dwa zdjęcia obok siebie (zoom 100%).](screens/01_split_view.jpg)
 

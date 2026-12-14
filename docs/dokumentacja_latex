@@ -64,7 +64,7 @@ Program pokazuje dwa zdjęcia obok siebie, w tej samej skali, z pionową kreską
 \section{Założenia wstępne przyjęte w realizacji projektu}
 % ==============================================================================
 
-Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego OpenGL/DirectX, CMake. Obraz w pamięci to szerokość, wysokość i RGBA. Podstawowo oba BMP mają ten sam rozmiar; przy różnym diff nie liczymy. Alfa w różnicy $= 255$. Błąd wczytania nie zamyka programu i nie kasuje starego obrazu.
+Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego OpenGL/DirectX, CMake. Obraz w pamięci to szerokość, wysokość i RGBA. Przy tym samym rozmiarze diff idzie 1:1; przy różnym bierze relativeScale z widoku (wynik w rozmiarze bazy L albo P). Alfa w różnicy $= 255$. Błąd wczytania nie zamyka programu i nie kasuje starego obrazu.
 
 % ==============================================================================
 \section{Analiza projektu}
@@ -74,12 +74,12 @@ Trzymamy się zlecenia: C++17, SFML 3 + ImGui (jak na labach), bez własnego Ope
 Na wejściu dwa pliki rastrowe (lewy i prawy), wybrane z dysku. Podstawowo BMP, w rozszerzeniu też PNG i JPG. Oczekujemy poprawnego odczytu R, G, B (0--255). Alfę zapamiętujemy przy load, ale przy diff i tak ustawiamy $A = 255$. W wersji podstawowej oba obrazy mają ten sam rozmiar w pikselach. Uszkodzony albo nieznany plik = niepowodzenie wczytania.
 
 \subsection*{b) Opis oczekiwanych danych wyjściowych}
-Wyjście do pliku: BMP z obrazem różnicowym $|R|, |G|, |B|$ (ten sam rozmiar co wejścia) albo BMP ze sklejonym wycinkiem ROI (\texttt{lewy | prawy}). Sam podgląd na ekranie (zoom, pan) nie jest „danymi wyjściowymi w pliku”.
+Wyjście do pliku: BMP z obrazem różnicowym $|R|, |G|, |B|$ (rozmiar bazy L albo P; przy różnych wejściach po skali względnej) albo BMP ze sklejonym wycinkiem ROI. Sam podgląd na ekranie (zoom, pan) nie jest „danymi wyjściowymi w pliku”.
 
 \subsection*{c) Zdefiniowanie struktur danych}
 \begin{itemize}
     \item \textbf{ImageBuffer:} \texttt{width}, \texttt{height}, \texttt{rgba} (kolejne bajty R, G, B, A wierszami; długość \texttt{width * height * 4}). Taką postać mają \texttt{load}, \texttt{diff} i \texttt{cropStitch}.
-    \item \textbf{ViewState (viewport):} \texttt{zoomL}/\texttt{zoomR}, wspólny \texttt{offset}, tryb zoomu (\texttt{Discrete}/\texttt{Continuous}), \texttt{relativeScale} (\texttt{float} względne powiększenie prawego względem lewego). ROI trzymamy osobno i dopiero \texttt{getRoiInImagePixels()} daje prostokąt pod \texttt{cropStitch}.
+    \item \textbf{ViewState (viewport):} \texttt{zoomL}/\texttt{zoomR}, wspólny \texttt{offset}, tryb zoomu (\texttt{Discrete}/\texttt{Continuous}), \texttt{relativeScale} (\texttt{float}) i \texttt{relativeBase} (L albo P -- względem którego obrazu liczona jest skala). ROI trzymamy osobno i dopiero \texttt{getRoiInImagePixels()} daje prostokąt pod \texttt{cropStitch} (w pikselach bazy).
 \end{itemize}
 
 \subsection*{d) Specyfikacja interfejsu użytkownika}
@@ -87,10 +87,10 @@ Jedno okno SFML: menu ImGui, pasek ze suwakami zoomu i skali względnej, na dole
 \begin{itemize}
     \item \textbf{Plik:} Otwórz lewy/prawy, Zapisz różnicę, Zapisz wycinek (ROI), Wyjście.
     \item \textbf{Widok:} zoom skokowy/płynny, dopasuj skalę względną, reset, wyczyść ROI.
-    \item \textbf{Pasek:} suwak Zoom \%, +/-, suwak Skala względna \%, przycisk Dopasuj.
+    \item \textbf{Pasek:} suwak Zoom \%, +/-, suwak Skala względna \%, Dopasuj, baza L/P.
     \item \textbf{Mysz:} LMB = pan, kółko = zoom, RMB = zaznaczenie ROI.
 \end{itemize}
-Przy różnych rozmiarach najpierw ustawia się skalę względną (suwak albo Dopasuj = stosunek szerokości), a potem zoom idzie synchronicznie.
+Przy różnych rozmiarach wybiera się bazę (L albo P), ustawia skalę względną (suwak albo Dopasuj = stosunek szerokości względem bazy), a potem zoom idzie synchronicznie.
 
 % --- ZDJĘCIE 1 ---
 \begin{figure}[H]
@@ -154,11 +154,11 @@ C++17, SFML 3 (Graphics/Window/System) + Dear ImGui przez imgui-SFML -- Taki wyb
 \texttt{loadImage} woła \texttt{sf::Image::loadFromFile}, kopiuje rozmiar i RGBA do \texttt{ImageBuffer}. \texttt{saveImage} robi odwrotnie; format bierze z rozszerzenia (\texttt{.bmp} / \texttt{.png} / \texttt{.jpg}). Pusta ścieżka albo zły plik = \texttt{false}. \texttt{loadBmp}/\texttt{saveBmp} to aliasy tych samych funkcji.
 
 \subsection*{Obraz różnicowy}
-\texttt{diff(a,b)} wymaga tego samego rozmiaru. Dla każdego piksela:
+\texttt{diff(a,b,relativeScale)} liczy dla każdego piksela \texttt{a} (baza):
 \[
 R = |R_a - R_b|, \quad G = |G_a - G_b|, \quad B = |B_a - B_b|, \quad A = 255.
 \]
-Przy różnych wymiarach zwraca pusty buffer. Wynik zapisujemy \texttt{saveBmp}.
+Przy tym samym rozmiarze i skali 1 porównanie jest 1:1. Przy różnych wymiarach (albo innej skali) próbkuje \texttt{b} nearest-neighborem wokół środków obrazów, tak jak widać po ustawieniu skali względnej. Poza \texttt{b} bierze $(0,0,0)$. Wynik ma rozmiar bazy (przy bazie L: \texttt{diff(lewy,prawy,...)}, przy P odwrotnie); zapis \texttt{saveBmp}.
 
 % --- ZDJĘCIE 4 ---
 \begin{figure}[H]
@@ -169,7 +169,7 @@ Przy różnych wymiarach zwraca pusty buffer. Wynik zapisujemy \texttt{saveBmp}.
 \end{figure}
 
 \subsection*{Wycinek i sklejenie}
-\texttt{cropStitch(a, b, x, y, w, h)} przycina prostokąt do części wspólnej obu obrazów, potem kopiuje wycinki obok siebie (wynik \texttt{2 * cw} na \texttt{ch}). Puste zaznaczenie = pusty wynik.
+\texttt{cropStitch(a, b, x, y, w, h, relativeScale)} wycina prostokąt z \texttt{a} (baza), a z \texttt{b} bierze odpowiadające piksele po skali (jak w \texttt{diff}, nearest-neighbor od środków). Potem skleja obok siebie (wynik \texttt{2 * cw} na \texttt{ch}). Puste zaznaczenie = pusty wynik.
 
 % --- ZDJĘCIE 5 ---
 \begin{figure}[H]
@@ -180,13 +180,9 @@ Przy różnych wymiarach zwraca pusty buffer. Wynik zapisujemy \texttt{saveBmp}.
 \end{figure}
 
 \subsection*{Zoom, pan, skala względna, ROI}
-Najpierw ustalamy względne powiększenie prawego względem lewego (\texttt{relativeScale}, suwak albo \texttt{fitRelativeScale = szer\_L / szer\_R}). Potem wspólny zoom:
-\[
-\text{zoomR} = \text{zoomL} \cdot \text{relativeScale}.
-\]
-Tryb skokowy: progi 25/50/100/200/400/800\%, płynny: \texttt{float} ok. 0.1--16. Pan to jeden offset (LMB). Tekstury bez \texttt{smooth}, żeby przy zoomie widać było kwadratowe piksele.
+Baza skali (\texttt{relativeBase}: L albo P na pasku) mówi, względem którego obrazu liczymy \texttt{relativeScale}. Przy bazie L (domyślnie): Dopasuj $= szer_L / szer_R$, zoom $\text{zoomR} = \text{zoomL} \cdot \text{relativeScale}$. Przy bazie P: Dopasuj $= szer_P / szer_L$, zoom $\text{zoomL} = \text{zoomR} \cdot \text{relativeScale}$. Suwak Zoom \% steruje zoomem bazy. Tryb skokowy: progi 25/50/100/200/400/800\%, płynny: \texttt{float} ok. 0.1--16. Pan to jeden offset (LMB). Tekstury bez \texttt{smooth}, żeby przy zoomie widać było kwadratowe piksele.
 
-ROI: RMB rysuje prostokąt, \texttt{getRoiInImagePixels()} przelicza go na piksele lewego obrazu (z zoomem/offsetem). App przy zapisie woła \texttt{cropStitch}.
+ROI: RMB rysuje prostokąt, \texttt{getRoiInImagePixels()} przelicza go na piksele obrazu bazowego (z zoomem/offsetem, mapa przez środek jak skala). App przy zapisie woła \texttt{cropStitch(..., relativeScale)}.
 
 % ==============================================================================
 \section{Kodowanie}
@@ -205,7 +201,7 @@ Publiczne: \texttt{loadImage}/\texttt{saveImage}, \texttt{loadBmp}/\texttt{saveB
 \subsection*{Moduł Viewport}
 \textbf{Pliki:} \texttt{SRC/include/view/view.h}, \texttt{SRC/src/view/view.cpp}.
 
-Dostaje \texttt{ImageBuffer}, robi tekstury/sprite'y. \texttt{handleEvent} (zoom/pan/ROI), \texttt{render} (\texttt{lewy | kreska | prawy}). \texttt{ViewState} trzyma \texttt{zoom}, \texttt{offset}, tryb i \texttt{relativeScale}. \texttt{setRelativeScale} / \texttt{fitRelativeScale} pod suwak i Dopasuj. \texttt{getRoiInImagePixels} / \texttt{clearRoi} pod zapis wycinka. Sam nic nie wczytuje z dysku.
+Dostaje \texttt{ImageBuffer}, robi tekstury/sprite'y. \texttt{handleEvent} (zoom/pan/ROI), \texttt{render} (\texttt{lewy | kreska | prawy}). \texttt{ViewState} trzyma \texttt{zoom}, \texttt{offset}, tryb, \texttt{relativeScale} i \texttt{relativeBase}. \texttt{setRelativeScale} / \texttt{fitRelativeScale} / \texttt{setRelativeBase} pod suwak, Dopasuj i L/P. \texttt{getRoiInImagePixels} / \texttt{clearRoi} pod zapis wycinka. Sam nic nie wczytuje z dysku.
 
 \subsection*{Moduł App}
 \texttt{main} woła \texttt{runApp()} (\texttt{SRC/src/app/app.cpp}). Okno 1280x720, ImGui, lokalnie \texttt{Viewport} + dwa buffery + status + wartości suwaków zoomu i skali względnej.
@@ -214,7 +210,7 @@ Dostaje \texttt{ImageBuffer}, robi tekstury/sprite'y. \texttt{handleEvent} (zoom
 Plik --> loadImage --> setLeft/RightImage --> ekran --> diff --> saveBmp --> getRoi + cropStitch --> saveBmp
 \end{lstlisting}
 
-\textbf{Pętla:} eventy $\rightarrow$ menu/toolbar/dialogi $\rightarrow$ \texttt{clear} + \texttt{resetGLStates} $\rightarrow$ \texttt{viewport.render} $\rightarrow$ status $\rightarrow$ \texttt{ImGui::SFML::Render} $\rightarrow$ \texttt{display}. Na pasku dwa suwaki: Zoom \% i Skala względna \% (plus Dopasuj).
+\textbf{Pętla:} eventy $\rightarrow$ menu/toolbar/dialogi $\rightarrow$ \texttt{clear} + \texttt{resetGLStates} $\rightarrow$ \texttt{viewport.render} $\rightarrow$ status $\rightarrow$ \texttt{ImGui::SFML::Render} $\rightarrow$ \texttt{display}. Na pasku: Zoom \%, Skala względna \% (+ Dopasuj), baza L/P.
 
 Bez \texttt{resetGLStates} ImGui psuje stan GL i tekstury wychodzą jak jeden piksel. Obszar roboczy liczą \texttt{menuBarH}/\texttt{toolBarH}/\texttt{statusBarH}/\texttt{contentArea}.
 
@@ -229,7 +225,7 @@ Do sprawdzeń używaliśmy par zdjęć z \texttt{assets/samples/} które są umi
 \begin{itemize}
     \item round-trip BMP: load $\rightarrow$ save $\rightarrow$ load, piksele bez zmian,
     \item \texttt{diff} na sztucznych buforach i na \texttt{para\_same\_*} (wynik niepusty, alfa 255),
-    \item \texttt{diff} na \texttt{para\_diff\_*} (różne rozmiary) $\rightarrow$ pusty wynik,
+    \item \texttt{diff} na \texttt{para\_diff\_*} ze skalą $szer_L/szer_R$ (baza L) i $szer_R/szer_L$ (baza P),
     \item \texttt{cropStitch}: przycinanie do części wspólnej, wynik o szerokości $2 \cdot cw$,
     \item PNG/JPG: wczytanie daje ten sam rozmiar co odpowiadający BMP,
     \item nieistniejąca / uszkodzona ścieżka $\rightarrow$ \texttt{false}, bez wywalenia programu.
@@ -238,14 +234,14 @@ Do sprawdzeń używaliśmy par zdjęć z \texttt{assets/samples/} które są umi
 \textbf{Niezmienniki:} po load \texttt{rgba.size() == w * h * 4}; diff ma $A = 255$; niepusty stitch ma \texttt{width == 2 * cw}.
 
 \subsection*{Viewport i App}
-Ręcznie w oknie: sync zoom i pan, tryb skokowy i płynny, suwak skali względnej na \texttt{para\_diff\_*} (+ Dopasuj), ROI po zoomie, reset czyści zaznaczenie, status przy różnych rozmiarach, zapis różnicy i wycinka przez menu.
+Ręcznie w oknie: sync zoom i pan, tryb skokowy i płynny, suwak skali względnej na \texttt{para\_diff\_*} (+ Dopasuj, baza L i P), ROI po zoomie, reset czyści zaznaczenie, status przy różnych rozmiarach, zapis różnicy i wycinka przez menu.
 
 \subsection*{Scenariusze}
 \begin{enumerate}
     \item Start, otwórz \texttt{para\_same\_*.bmp} $\rightarrow$ split + kreska, zoom 100\%.
     \item Zoom/pan synchronicznie (LMB + kółko), przełącz tryb płynny, zapisz różnicę do BMP.
-    \item Wczytaj \texttt{para\_diff\_*} -- status o rozmiarach; Diff ma się nie udać; Dopasuj skalę względną, potem zoom idzie razem.
-    \item RMB $\rightarrow$ ROI $\rightarrow$ Zapisz wycinek; otwórz wycinek osobno i sprawdź, że to lewy|prawy.
+    \item Wczytaj \texttt{para\_diff\_*} -- status o rozmiarach; Dopasuj skalę względną (baza L), zapisz różnicę; przełącz na P, Dopasuj, zapisz jeszcze raz (wynik w rozmiarze prawego).
+    \item RMB $\rightarrow$ ROI $\rightarrow$ Zapisz wycinek; otwórz wycinek osobno i sprawdź sklejony wycinek.
     \item Plik PNG/JPG zamiast BMP -- podgląd OK.
     \item Zła ścieżka / uszkodzony plik $\rightarrow$ komunikat w statusie, stary obraz zostaje, program nie pada.
 \end{enumerate}
@@ -255,7 +251,7 @@ Ręcznie w oknie: sync zoom i pan, tryb skokowy i płynny, suwak skali względne
 % ==============================================================================
 
 \subsection*{Uruchomienie z niezależnymi danymi}
-Wypakować \texttt{17.7z}, odpalić \texttt{BIN/ProjektIUiBG.exe}. W menu Plik otworzyć własne dwa obrazy (BMP, albo PNG/JPG). Zoom, pan i zapis różnicy / wycinka działają też na plikach spoza \texttt{BIN/samples/} -- sprawdzaliśmy na zwykłych zdjęciach z dysku. Przy różnych rozmiarach najpierw Dopasuj (albo suwak skali), potem zoom; diff tylko gdy wymiary się zgadzają.
+Wypakować \texttt{17.7z}, odpalić \texttt{BIN/ProjektIUiBG.exe}. W menu Plik otworzyć własne dwa obrazy (BMP, albo PNG/JPG). Zoom, pan i zapis różnicy / wycinka działają też na plikach spoza \texttt{BIN/samples/} -- sprawdzaliśmy na zwykłych zdjęciach z dysku. Przy różnych rozmiarach wybrać bazę L/P, Dopasuj (albo suwak skali), potem zoom; zapis różnicy używa tej skali i daje wynik w rozmiarze bazy.
 
 \subsection*{Raport dotyczący wykonania}
 

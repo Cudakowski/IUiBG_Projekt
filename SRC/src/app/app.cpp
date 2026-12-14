@@ -98,6 +98,7 @@ int runApp()
     std::string status = "Otworz lewy i prawy obraz z menu Plik.";
     float zoomSlider = 100.f;
     float relativeSlider = 100.f;
+    bool showAbout = false;
     const std::string dialogPath = defaultDialogPath();
 
     while (window.isOpen()) {
@@ -112,7 +113,9 @@ int runApp()
 
         const bool hasRoi = viewport.getRoiInImagePixels().has_value();
         const auto& vs = viewport.getState();
-        zoomSlider = static_cast<float>(vs.zoomL * 100.0);
+        const double primaryZoom =
+            (vs.relativeBase == RelativeBase::Right) ? vs.zoomR : vs.zoomL;
+        zoomSlider = static_cast<float>(primaryZoom * 100.0);
         relativeSlider = vs.relativeScale * 100.f;
 
         if (ImGui::BeginMainMenuBar()) {
@@ -166,7 +169,37 @@ int runApp()
                     viewport.clearRoi();
                 ImGui::EndMenu();
             }
+            if (ImGui::BeginMenu("About")) {
+                if (ImGui::MenuItem("O programie..."))
+                    showAbout = true;
+                ImGui::EndMenu();
+            }
             ImGui::EndMainMenuBar();
+        }
+
+        if (showAbout) {
+            ImGui::OpenPopup("About");
+            showAbout = false;
+        }
+        if (ImGui::BeginPopupModal("About", nullptr,
+                                   ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextUnformatted("Projekt nr 17: Porownywanie obrazow");
+            ImGui::Separator();
+            ImGui::TextUnformatted(
+                "Emilia Wojtowicz - ImageCore (SRC/.../image):\n"
+                "  wczytanie/zapis, obraz roznicowy, crop+stitch.");
+            ImGui::Spacing();
+            ImGui::TextUnformatted(
+                "Wojciech Osowski - Viewport (SRC/.../view):\n"
+                "  split, zoom/pan, skala wzgledna, ROI.");
+            ImGui::Spacing();
+            ImGui::TextUnformatted(
+                "Krzysztof Wiewiora - App (SRC/.../app):\n"
+                "  okno, menu, dialogi, CMake, dokumentacja PDF, 17.7z.");
+            ImGui::Separator();
+            if (ImGui::Button("OK", ImVec2(120.f, 0.f)))
+                ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
         }
 
         const auto size = window.getSize();
@@ -204,6 +237,15 @@ int runApp()
             ImGui::SameLine();
             if (ImGui::Button("Dopasuj") && hasLeft && hasRight)
                 viewport.fitRelativeScale();
+
+            ImGui::SameLine();
+            ImGui::TextUnformatted("baza:");
+            ImGui::SameLine();
+            if (ImGui::RadioButton("L", vs.relativeBase == RelativeBase::Left))
+                viewport.setRelativeBase(RelativeBase::Left);
+            ImGui::SameLine();
+            if (ImGui::RadioButton("P", vs.relativeBase == RelativeBase::Right))
+                viewport.setRelativeBase(RelativeBase::Right);
 
             ImGui::SameLine();
             ImGui::Text("tryb: %s",
@@ -245,9 +287,13 @@ int runApp()
         if (ImGuiFileDialog::Instance()->Display("SaveDiff")) {
             if (ImGuiFileDialog::Instance()->IsOk()) {
                 const std::string path = ImGuiFileDialog::Instance()->GetFilePathName();
-                ImageBuffer out = diff(leftImg, rightImg);
+                const auto& st = viewport.getState();
+                ImageBuffer out =
+                    (st.relativeBase == RelativeBase::Right)
+                        ? diff(rightImg, leftImg, st.relativeScale)
+                        : diff(leftImg, rightImg, st.relativeScale);
                 if (out.rgba.empty()) {
-                    status = "Roznica pusta (rozne rozmiary albo brak danych).";
+                    status = "Roznica pusta (brak danych).";
                 } else if (saveBmp(path, out)) {
                     status = "Zapisano roznice: " + path;
                 } else {
@@ -264,10 +310,15 @@ int runApp()
                 if (!roi) {
                     status = "Brak zaznaczenia ROI.";
                 } else {
-                    ImageBuffer out = cropStitch(
-                        leftImg, rightImg,
-                        roi->position.x, roi->position.y,
-                        roi->size.x, roi->size.y);
+                    const auto& st = viewport.getState();
+                    const bool baseRight = st.relativeBase == RelativeBase::Right;
+                    ImageBuffer out = baseRight
+                        ? cropStitch(rightImg, leftImg,
+                                     roi->position.x, roi->position.y,
+                                     roi->size.x, roi->size.y, st.relativeScale)
+                        : cropStitch(leftImg, rightImg,
+                                     roi->position.x, roi->position.y,
+                                     roi->size.x, roi->size.y, st.relativeScale);
                     if (out.rgba.empty()) {
                         status = "Wycinek pusty (ROI poza obrazem albo zly rozmiar).";
                     } else if (saveBmp(path, out)) {

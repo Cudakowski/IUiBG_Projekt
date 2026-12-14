@@ -13,12 +13,18 @@ enum class ZoomMode {
     Continuous
 };
 
+enum class RelativeBase {
+    Left,
+    Right
+};
+
 struct ViewState {
     double zoomL = 1.0;
     double zoomR = 1.0;
     sf::Vector2f offset{0.f, 0.f};
     ZoomMode mode = ZoomMode::Discrete;
     float relativeScale = 1.0f;
+    RelativeBase relativeBase = RelativeBase::Left;
 };
 
 class Viewport {
@@ -39,6 +45,7 @@ public:
     void setZoomMode(ZoomMode mode);
     void setRelativeScale(float factor);
     void fitRelativeScale();
+    void setRelativeBase(RelativeBase base);
 
     const ViewState& getState() const { return state_; }
     void setState(const ViewState& newState);
@@ -69,6 +76,8 @@ private:
     const std::vector<double> discreteLevels_{0.25, 0.5, 1.0, 2.0, 4.0, 8.0};
 
     void applyRelativeZoom();
+    double primaryZoom() const;
+    void setPrimaryZoom(double zoom);
     void clampOffset();
     sf::Vector2f screenToImageCoords(sf::Vector2f screenPos, bool isRightPanel) const;
     sf::Vector2f imageToScreenCoords(sf::Vector2f imagePos, bool isRightPanel) const;

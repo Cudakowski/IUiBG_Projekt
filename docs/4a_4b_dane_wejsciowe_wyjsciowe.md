@@ -10,6 +10,7 @@ albo nieznany plik = niepowodzenie wczytania.
 
 ## b) Opis oczekiwanych danych wyjściowych
 
-Wyjście do pliku: BMP z obrazem różnicowym `|R|,|G|,|B|` (ten sam rozmiar co
-wejścia) albo BMP ze sklejonym wycinkiem ROI (lewy | prawy). Sam podgląd na
-ekranie (zoom, pan) nie jest „danymi wyjściowymi w pliku”.
+Wyjście do pliku: BMP z obrazem różnicowym `|R|,|G|,|B|` (rozmiar bazy
+L albo P; przy różnych wejściach po skali względnej) albo BMP ze sklejonym
+wycinkiem ROI. Sam podgląd na ekranie (zoom, pan) nie jest „danymi
+wyjściowymi w pliku”.

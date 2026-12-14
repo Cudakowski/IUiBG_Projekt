@@ -14,14 +14,6 @@ static std::string tmpPath(const char* name)
     return (std::filesystem::temp_directory_path() / (std::string("iubg_test_") + name)).string();
 }
 
-// static std::string tmpPath(const char* name)
-// {
-//     const char* base = std::getenv("TMPDIR");
-//     if (!base || !*base)
-//         base = "/tmp";
-//     return std::string(base) + "/iubg_test_" + name;
-// }
-
 static bool samePixels(const ImageBuffer& a, const ImageBuffer& b)
 {
     if (a.width != b.width || a.height != b.height)
@@ -143,9 +135,53 @@ static bool testDiffSamples(const std::string& dir)
         std::cerr << "diff samples: nie wczytalo pary roznej\n";
         return false;
     }
-    ImageBuffer empty = diff(small, big);
-    if (empty.width != 0 || empty.height != 0 || !empty.rgba.empty()) {
-        std::cerr << "diff roznych rozmiarow powinien byc pusty\n";
+    const float scale = static_cast<float>(small.width) / static_cast<float>(big.width);
+    ImageBuffer scaled = diff(small, big, scale);
+    if (scaled.width != small.width || scaled.height != small.height || scaled.rgba.empty()) {
+        std::cerr << "diff roznych rozmiarow ze skala: zly wynik\n";
+        return false;
+    }
+    if (scaled.rgba[3] != 255) {
+        std::cerr << "diff roznych rozmiarow: A powinno byc 255\n";
+        return false;
+    }
+
+    const int er = std::abs(static_cast<int>(small.rgba[0]) - static_cast<int>(big.rgba[0]));
+    const int eg = std::abs(static_cast<int>(small.rgba[1]) - static_cast<int>(big.rgba[1]));
+    const int eb = std::abs(static_cast<int>(small.rgba[2]) - static_cast<int>(big.rgba[2]));
+    if (scaled.rgba[0] != er || scaled.rgba[1] != eg || scaled.rgba[2] != eb) {
+        std::cerr << "diff skala: zly piksel w rogu (0,0)\n";
+        return false;
+    }
+
+    const std::string scaledPath = tmpPath("diff_scaled.bmp");
+    if (!saveBmp(scaledPath, scaled)) {
+        std::cerr << "diff skala: nie zapisalo BMP\n";
+        return false;
+    }
+    ImageBuffer scaledReload;
+    if (!loadBmp(scaledPath, scaledReload)
+        || scaledReload.width != scaled.width || scaledReload.height != scaled.height) {
+        std::cerr << "diff skala: reload fail\n";
+        return false;
+    }
+
+    if (diff(small, big, 0.f).width != 0) {
+        std::cerr << "diff skala 0 powinien byc pusty\n";
+        return false;
+    }
+
+    const float scaleR = static_cast<float>(big.width) / static_cast<float>(small.width);
+    ImageBuffer scaledR = diff(big, small, scaleR);
+    if (scaledR.width != big.width || scaledR.height != big.height || scaledR.rgba.empty()) {
+        std::cerr << "diff baza prawa: zly rozmiar\n";
+        return false;
+    }
+    const int erR = std::abs(static_cast<int>(big.rgba[0]) - static_cast<int>(small.rgba[0]));
+    const int egR = std::abs(static_cast<int>(big.rgba[1]) - static_cast<int>(small.rgba[1]));
+    const int ebR = std::abs(static_cast<int>(big.rgba[2]) - static_cast<int>(small.rgba[2]));
+    if (scaledR.rgba[0] != erR || scaledR.rgba[1] != egR || scaledR.rgba[2] != ebR) {
+        std::cerr << "diff baza prawa: zly piksel w rogu (0,0)\n";
         return false;
     }
 
@@ -217,6 +253,20 @@ static ImageBuffer makeGrid(int w, int h, unsigned char blue)
     return img;
 }
 
+static ImageBuffer makeSolid(int w, int h, unsigned char r, unsigned char g, unsigned char b)
+{
+    ImageBuffer img;
+    img.width = w;
+    img.height = h;
+    img.rgba.resize(static_cast<std::size_t>(w) * h * 4, 255);
+    for (std::size_t i = 0; i < img.rgba.size(); i += 4) {
+        img.rgba[i] = r;
+        img.rgba[i + 1] = g;
+        img.rgba[i + 2] = b;
+    }
+    return img;
+}
+
 static bool pixelIs(const ImageBuffer& img, int x, int y, int r, int g, int b)
 {
     const std::size_t i = (static_cast<std::size_t>(y) * img.width + x) * 4;
@@ -265,6 +315,20 @@ static bool testCropStitchMemory()
         return false;
     }
 
+    ImageBuffer tiny = makeSolid(4, 4, 10, 20, 30);
+    ImageBuffer big = makeSolid(8, 8, 200, 100, 50);
+    big.rgba[0] = 1;
+    big.rgba[1] = 2;
+    big.rgba[2] = 3;
+    ImageBuffer scaled = cropStitch(tiny, big, 0, 0, 4, 4, 0.5f);
+    if (scaled.width != 8 || scaled.height != 4) {
+        std::cerr << "cropStitch skala: zly rozmiar\n";
+        return false;
+    }
+    if (!pixelIs(scaled, 0, 0, 10, 20, 30) || !pixelIs(scaled, 4, 0, 1, 2, 3)) {
+        std::cerr << "cropStitch skala: zly rog (0,0)\n";
+        return false;
+    }
 
     if (cropStitch(a, b, 50, 50, 5, 5).width != 0 || cropStitch(a, b, 0, 0, 0, 5).width != 0) {
         std::cerr << "cropStitch: powinno byc pusto\n";
